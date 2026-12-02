@@ -244,8 +244,8 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
 
                 ViewGroup.MarginLayoutParams params =
                         (ViewGroup.MarginLayoutParams) holder.mArrow.getLayoutParams();
-                params.setMarginStart(arrowPadding);
-                params.setMarginEnd(arrowPadding);
+                // params.setMarginStart(arrowPadding);
+                // params.setMarginEnd(arrowPadding);
                 holder.mArrow.setLayoutParams(params);
             } else {
                 final int padding =

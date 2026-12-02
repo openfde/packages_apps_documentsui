@@ -111,32 +111,7 @@
                 </FrameLayout>
             </LinearLayout>
 
-            <!-- Footer of right hand side: Breadcrumbs and Picker footer. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/main_container_section_gap"
-                android:orientation="vertical"
-                android:clipToOutline="true"
-                android:background="@drawable/main_container_bottom_section_background">
-
-                <com.android.documentsui.HorizontalBreadcrumb
-                    android:id="@+id/horizontal_breadcrumb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
-
-                <!-- We only want the path item to be focusable, the whole row should not be
-                focusable. -->
-                <com.android.documentsui.breadcrumbs.BreadcrumbView
-                    android:id="@+id/breadcrumb_view_v2"
-                    android:focusable="false"
-                    android:background="?attr/colorSurfaceBright"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
-
-            </LinearLayout>
+          
 
             <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:id="@+id/container_save"
@@ -164,15 +139,11 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginRight="160dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+       
 
             <FrameLayout
                 android:layout_width="match_parent"
+                android:layout_marginRight="160dp"
                 android:layout_height="48dp">
 
                 <!-- Sidebar header background, aligned with container_roots. -->
@@ -189,34 +160,76 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:gravity="center_vertical"
-                    android:paddingStart="60dp"
+                    android:layout_marginStart="@dimen/left_width"
                     android:orientation="horizontal">
 
-                  
+                     <LinearLayout
+                        android:id="@+id/roots_sidebar_nav_buttons"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" >
+
+                        <!-- File navigation history, on the far left of the title bar. The buttons
+                                                share the search box center line and match the other icon buttons. -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/action_back"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="@dimen/space_extra_small_4"
+                            android:contentDescription="@string/button_back"
+                            android:enabled="false"
+                            app:icon="@drawable/ic_arrow_back_m3" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/action_forward"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="@dimen/space_extra_small_4"
+                            android:contentDescription="@string/button_forward"
+                            android:enabled="false"
+                            app:icon="@drawable/ic_arrow_forward_m3" />
+                    </LinearLayout>
+
+                    <!-- Footer of right hand side: Breadcrumbs and Picker footer. -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginLeft="4dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:clipToOutline="true"
+                        android:background="@drawable/docked_search_bar_background">
+
+                        <com.android.documentsui.HorizontalBreadcrumb
+                            android:id="@+id/horizontal_breadcrumb"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+
+                        <!-- We only want the path item to be focusable, the whole row should not be
+                        focusable. -->
+                        <com.android.documentsui.breadcrumbs.BreadcrumbView
+                            android:id="@+id/breadcrumb_view_v2"
+                            android:focusable="false"
+                            android:background="?attr/colorSurfaceBright"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+
+                    </LinearLayout>
 
                     <com.google.android.material.appbar.MaterialToolbar
                         android:id="@+id/toolbar"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="match_parent"
-                        android:layout_weight="1"
                         android:minHeight="48dp"
                         app:contentInsetStart="0dp"
                         app:contentInsetStartWithNavigation="0dp"
                         app:contentInsetEnd="@dimen/space_extra_small_4"
                         android:touchscreenBlocksFocus="false">
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/read_only_label"
-                            android:background="@drawable/read_only_label_background"
-                            android:layout_height="wrap_content"
-                            android:layout_width="wrap_content"
-                            android:layout_marginStart="@dimen/space_extra_small_4"
-                            android:paddingHorizontal="@dimen/space_extra_small_6"
-                            android:text="@string/read_only_label"
-                            android:textAppearance="@style/TextAppearance.DocumentsUI.LabelSmall"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:tooltipText="@string/read_only_explanation"
-                            android:visibility="gone" />
 
                         <!-- Search entry point, styled as a rounded input box and kept
                              vertically centered in the title bar. -->
@@ -239,38 +252,6 @@
 
                 </LinearLayout>
 
-
-                  <LinearLayout
-                    android:id="@+id/roots_sidebar_nav_buttons"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="@dimen/left_width"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" >
-
-                    <!-- File navigation history, on the far left of the title bar. The buttons
-                                            share the search box center line and match the other icon buttons. -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/action_back"
-                        style="@style/Widget.Material3.Button.IconButton"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="@dimen/space_extra_small_4"
-                        android:contentDescription="@string/button_back"
-                        android:enabled="false"
-                        app:icon="@drawable/ic_arrow_back_m3" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/action_forward"
-                        style="@style/Widget.Material3.Button.IconButton"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:layout_marginEnd="@dimen/space_extra_small_4"
-                        android:contentDescription="@string/button_forward"
-                        android:enabled="false"
-                        app:icon="@drawable/ic_arrow_forward_m3" />
-                </LinearLayout>
-
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/selection_bar"
                     android:layout_width="match_parent"
@@ -280,7 +261,6 @@
 
             </FrameLayout>
 
-        </LinearLayout>
 
     </LinearLayout>
 

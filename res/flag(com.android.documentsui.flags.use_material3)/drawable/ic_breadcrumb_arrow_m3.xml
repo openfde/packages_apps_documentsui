@@ -19,8 +19,9 @@
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960"
-    android:autoMirrored="true">
+    android:autoMirrored="false">
+    <!-- Windows style "/" separator instead of a chevron arrow. -->
     <path
         android:fillColor="?attr/colorSecondary"
-        android:pathData="M504,480L320,296L376,240L616,480L376,720L320,664L504,480Z"/>
+        android:pathData="M340,200 L400,200 L196,760 L136,760 Z"/>
 </vector>
