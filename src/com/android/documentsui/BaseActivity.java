@@ -342,6 +342,51 @@ public abstract class BaseActivity
 
     }
 
+    /**
+     * Excludes the path bar (breadcrumb / editable path input) from the title bar's caption
+     * gestures. The freeform caption overlays the top of the window as a "spy" window: any touch
+     * that is not reported as a system gesture exclusion is treated as a window drag or a
+     * double-tap-to-maximize by the shell. Because we embed interactive content (the clickable
+     * breadcrumb and the Windows-style path input) inside the caption area, we report its current
+     * bounds via {@link View#setSystemGestureExclusionRects(Rect...)} so those touches fall through
+     * to the app and never start a drag / trigger maximize. The rect is recomputed on every layout
+     * pass since the path bar is laid out with a weighted width.
+     */
+    private void setupPathBarCaptionExclusion() {
+        final View pathBar = findViewById(getRes(R.id.path_bar));
+        if (pathBar == null) {
+            // Non-M3 layouts don't provide a path bar; nothing to exclude.
+            return;
+        }
+        final View decorView = getWindow().getDecorView();
+        Runnable updateExclusion = new Runnable() {
+            @Override
+            public void run() {
+                if (decorView.getWidth() <= 0 || pathBar.getWidth() <= 0) {
+                    return;
+                }
+                int[] locationInWindow = new int[2];
+                pathBar.getLocationInWindow(locationInWindow);
+                List<Rect> rects = new ArrayList<>();
+                rects.add(new Rect(
+                        locationInWindow[0],
+                        locationInWindow[1],
+                        locationInWindow[0] + pathBar.getWidth(),
+                        locationInWindow[1] + pathBar.getHeight()));
+                decorView.setSystemGestureExclusionRects(rects);
+            }
+        };
+
+        updateExclusion.run();
+        decorView.getViewTreeObserver().addOnGlobalLayoutListener(
+                new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        updateExclusion.run();
+                    }
+                });
+    }
+
     private void setupGestureExclusion() {
         final View decorView = getWindow().getDecorView();
         Runnable updateGestureExclusion = new Runnable() {
@@ -740,6 +785,7 @@ public abstract class BaseActivity
 
         setupTransparentCaptionBar();
         setupCaptionBarInsets();
+        setupPathBarCaptionExclusion();
         // setupGestureExclusion();
     }
 
