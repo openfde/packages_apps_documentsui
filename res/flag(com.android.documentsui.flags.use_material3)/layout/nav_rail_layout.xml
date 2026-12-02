@@ -180,6 +180,11 @@
                     android:clipToOutline="true"
                     android:background="@drawable/main_container_bottom_section_background">
 
+                <FrameLayout
+                    android:id="@+id/path_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
                     <com.android.documentsui.HorizontalBreadcrumb
                         android:id="@+id/horizontal_breadcrumb"
                         android:layout_width="match_parent"
@@ -195,6 +200,27 @@
                         android:layout_height="wrap_content"
                         android:background="?attr/colorSurfaceBright"
                         android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+
+                    <!-- Windows-style path input. Hidden by default; tapping the breadcrumb
+                    area switches to this, typing a path and pressing Enter jumps to it. -->
+                    <EditText
+                        android:id="@+id/path_bar_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/breadcrumb_height"
+                        android:background="@null"
+                        android:gravity="center_vertical"
+                        android:importantForAutofill="no"
+                        android:imeOptions="actionGo"
+                        android:inputType="text|textNoSuggestions"
+                        android:maxLines="1"
+                        android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal"
+                        android:singleLine="true"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.DocumentsUI.SearchBar"
+                        android:visibility="gone" />
+
+                </FrameLayout>
                 </LinearLayout>
 
                 <androidx.coordinatorlayout.widget.CoordinatorLayout

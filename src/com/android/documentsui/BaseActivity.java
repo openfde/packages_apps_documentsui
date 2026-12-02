@@ -56,6 +56,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.widget.Checkable;
 import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.CallSuper;
 import androidx.annotation.LayoutRes;
@@ -168,6 +169,8 @@ public abstract class BaseActivity
     protected SortController mSortController;
     protected ConfigStore mConfigStore;
     protected @Nullable PeekViewManager mPeekViewManager;
+    /** Drives the Windows-style path bar (breadcrumb <-> editable path input). */
+    private @Nullable PathBarController mPathBar;
 
     private final List<EventListener> mEventListeners = new ArrayList<>();
     private final String mTag;
@@ -455,6 +458,24 @@ public abstract class BaseActivity
             mInjector.setBreadcrumbController(breadcrumbController);
         }
         mNavigator = getNavigationViewManager(breadcrumbController, profileTabsContainer);
+
+        // Windows-style path bar: tapping the breadcrumb area switches to an editable text input
+        // holding the full path. Typing a path (relative to the current root) and pressing Enter
+        // jumps to it. Only present on layouts that provide a path_bar_input view (M3 fixed layout).
+        mPathBar =
+                new PathBarController(
+                        this,
+                        new PathBarController.Callbacks() {
+                            @Override
+                            public String[] getCurrentPath() {
+                                return buildCurrentPathSegments();
+                            }
+
+                            @Override
+                            public boolean navigateToPath(String[] segments) {
+                                return navigateToTypedPath(segments);
+                            }
+                        });
 
         AppBarLayout appBarLayout = findViewById(getRes(R.id.app_bar));
         if (appBarLayout != null) {
@@ -1293,6 +1314,11 @@ public abstract class BaseActivity
     @Override
     public final void updateNavigator() {
         mNavigator.update();
+        if (mPathBar != null) {
+            // The breadcrumb path was refreshed from anywhere; keep the path input's prefill in
+            // sync with the breadcrumb's full path.
+            mPathBar.onLocationChanged();
+        }
     }
 
     public final NavigationViewManager getNavigator() {
@@ -1389,7 +1415,74 @@ public abstract class BaseActivity
         mSortController.onViewModeChanged(mState.derivedMode);
         mSearchManager.updateChips(getCurrentRoot().derivedMimeTypes);
         mAppsRowManager.updateView(this);
+
+        if (mPathBar != null) {
+            // The location changed from somewhere (left sidebar, breadcrumb, history, path jump…);
+            // keep the path input's prefill in sync so it always reflects the current path.
+            mPathBar.onLocationChanged();
+        }
         
+    }
+
+    /**
+     * Returns the display-name path of the current location (root title first), matching exactly
+     * what the breadcrumb shows. Used to prefill the path bar's text input so that the input is
+     * always consistent with the breadcrumb's full path.
+     */
+    private @Nullable String[] buildCurrentPathSegments() {
+        final DocumentStack stack = mState.stack;
+        if (stack == null || stack.isEmpty() || stack.isRecents()) {
+            return null;
+        }
+        final int size = stack.size();
+        final String[] segments = new String[size];
+        for (int i = 0; i < size; i++) {
+            if (isHomeScreenFilesFlagEnabled()) {
+                // Mirror the breadcrumb, which uses the state-derived title for every position.
+                segments[i] = mState.getTitleAtPosition(i);
+            } else {
+                // Mirror the breadcrumb: the first segment shows the root title, the rest use the
+                // display name of each item on the stack.
+                final RootInfo root = stack.getRoot();
+                segments[i] =
+                        (i == 0)
+                                ? (root != null && root.title != null
+                                        ? root.title
+                                        : stack.get(i).displayName)
+                                : stack.get(i).displayName;
+            }
+        }
+        return segments;
+    }
+
+    /**
+     * Resolves a typed path (interpreted relative to the current root) in the background and
+     * navigates there when resolved.
+     *
+     * @return {@code false} when there is no navigable root to resolve against; otherwise the
+     *     resolution has been started and the result (navigation or error) is reported separately.
+     */
+    private boolean navigateToTypedPath(String[] segments) {
+        final DocumentStack stack = mState.stack;
+        if (stack == null || !stack.isInitialized() || stack.isEmpty() || stack.isRecents()) {
+            return false;
+        }
+        final RootInfo root = stack.getRoot();
+        final DocumentInfo rootDoc = stack.get(0);
+        if (root == null || rootDoc == null) {
+            return false;
+        }
+        new PathResolverTask(this, root, rootDoc, this::onPathResolved).execute(segments);
+        return true;
+    }
+
+    private void onPathResolved(@Nullable DocumentStack stack) {
+        if (stack == null || !stack.isInitialized() || stack.isEmpty()) {
+            Toast.makeText(this, R.string.path_bar_invalid_path, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        mState.stack.reset(stack);
+        refreshCurrentRootAndDirectory(AnimationView.ANIM_ENTER);
     }
 
     private final List<String> getExcludedAuthorities() {
