@@ -1206,6 +1206,10 @@ public abstract class BaseActivity
         } else if (id == getRes(R.id.option_menu_search)) {
             // SearchViewManager listens for this directly.
             return false;
+        } else if (id == getRes(R.id.option_menu_search_toggle)) {
+            // Toggle the visibility of the docked search bar (hidden by default).
+            mSearchManager.toggleDockedSearch();
+            return true;
         } else if (id == getRes(R.id.option_menu_select_all)) {
             getInjector().actions.selectAllFiles();
             return true;

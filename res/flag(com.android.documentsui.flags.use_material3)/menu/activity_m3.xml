@@ -57,6 +57,14 @@
         android:title="@string/menu_extract"
         android:visible="false"
         app:showAsAction="always" />
+    <!-- Search icon button placed to the left of the grid/list toggle. The docked search bar
+         (docked_search_toolbar) is hidden by default; tapping this button toggles it. -->
+    <item
+        android:id="@+id/option_menu_search_toggle"
+        android:title="@string/menu_search"
+        android:icon="@drawable/ic_menu_search_m3"
+        android:visible="false"
+        app:showAsAction="always" />
     <item
         android:id="@+id/sub_menu_grid"
         android:title="@string/menu_grid"
