@@ -22,5 +22,5 @@
 
   <path
       android:fillColor="?attr/colorSecondary"
-      android:pathData="M204,40 L264,40 L60,520 L0,520 Z"/>
+      android:pathData="M204,100 L264,100 L60,460 L0,460 Z"/>
 </vector>
