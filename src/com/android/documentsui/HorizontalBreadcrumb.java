@@ -47,6 +47,12 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
     private LinearLayoutManager mLayoutManager;
     private BreadcrumbAdapter mAdapter;
     private IntConsumer mClickListener;
+    // Optional listener invoked when the user wants to edit the path (e.g. tapping the current
+    // folder name or the empty area of the breadcrumb), so a Windows like path input box can show.
+    private @androidx.annotation.Nullable Runnable mEditPathListener;
+    // While the path bar is being edited, the breadcrumb must never be shown: the editable
+    // path input replaces it, so exactly one of the two is visible at any time.
+    private boolean mPathBarEditing = false;
     public HorizontalBreadcrumb(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
     }
@@ -146,6 +152,12 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
             mClickListener.accept(pos);
             return true;
         }
+        // The current (last) folder name acts like the Windows address bar: activating it lets the
+        // user edit the whole path.
+        if (mEditPathListener != null) {
+            mEditPathListener.run();
+            return true;
+        }
         return false;
     }
 
@@ -169,10 +181,49 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
 
     private void onSingleTapUp(MotionEvent e) {
         View itemView = findChildViewUnder(e.getX(), e.getY());
-        int pos = getChildAdapterPosition(itemView);
-        if (pos != mAdapter.getItemCount() - 1 && pos != -1) {
-            mClickListener.accept(pos);
+        int pos = itemView == null ? -1 : getChildAdapterPosition(itemView);
+        if (pos == -1) {
+            // Tapping the empty area of the breadcrumb switches to the path input box.
+            if (mEditPathListener != null) {
+                mEditPathListener.run();
+            }
+            return;
         }
+        if (pos == mAdapter.getItemCount() - 1) {
+            // The current (last) folder acts like the Windows address bar: tapping it lets the
+            // user edit the whole path instead of navigating.
+            if (mEditPathListener != null) {
+                mEditPathListener.run();
+            }
+            return;
+        }
+        mClickListener.accept(pos);
+    }
+
+    /** Sets a listener invoked when the user requests editing the path. */
+    public void setEditPathListener(@androidx.annotation.Nullable Runnable listener) {
+        mEditPathListener = listener;
+    }
+
+    /**
+     * Tells the breadcrumb whether the path bar is being edited. While editing, the breadcrumb is
+     * forced hidden (replaced by the editable path input) so that exactly one of the two is visible.
+     */
+    public void setPathBarEditing(boolean editing) {
+        mPathBarEditing = editing;
+        if (editing) {
+            setVisibility(GONE);
+        }
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        // While the path input is active, never let this breadcrumb become visible, even if other
+        // components (e.g. the navigation refresh) try to re-show it.
+        if (mPathBarEditing && visibility == VISIBLE) {
+            visibility = GONE;
+        }
+        super.setVisibility(visibility);
     }
 
     private static final class BreadcrumbAdapter
@@ -215,8 +266,9 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
                         ? mEnv.getCurrentRoot().title : mState.stack.get(position).displayName);
             }
             if (isUseMaterial3FlagEnabled()) {
-                // The last path part in the breadcrumb is not clickable.
-                holder.itemView.setEnabled(!isLast);
+                // Keep every path segment (including the current folder) clickable: tapping a
+                // segment navigates to it, tapping the last (current) one edits the whole path.
+                holder.itemView.setEnabled(true);
             } else {
                 holder.mTitle.setEnabled(isLast);
             }
@@ -244,8 +296,8 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
 
                 ViewGroup.MarginLayoutParams params =
                         (ViewGroup.MarginLayoutParams) holder.mArrow.getLayoutParams();
-                params.setMarginStart(arrowPadding);
-                params.setMarginEnd(arrowPadding);
+                // params.setMarginStart(arrowPadding);
+                // params.setMarginEnd(arrowPadding);
                 holder.mArrow.setLayoutParams(params);
             } else {
                 final int padding =

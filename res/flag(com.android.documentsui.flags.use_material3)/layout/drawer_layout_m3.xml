@@ -96,22 +96,48 @@
                     app:dividerColor="?attr/colorSurfaceContainer"
                     app:dividerThickness="@dimen/main_container_section_gap" />
 
-                <com.android.documentsui.HorizontalBreadcrumb
-                    android:id="@+id/horizontal_breadcrumb"
+                <FrameLayout
+                    android:id="@+id/path_bar"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/colorSurfaceBright"
-                    android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+                    android:layout_height="wrap_content">
 
-                <!-- We only want the path item to be focusable, the whole row should not be
-                focusable. -->
-                <com.android.documentsui.breadcrumbs.BreadcrumbView
-                    android:id="@+id/breadcrumb_view_v2"
-                    android:focusable="false"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/colorSurfaceBright"
-                    android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+                    <com.android.documentsui.HorizontalBreadcrumb
+                        android:id="@+id/horizontal_breadcrumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/colorSurfaceBright"
+                        android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+
+                    <!-- We only want the path item to be focusable, the whole row should not be
+                    focusable. -->
+                    <com.android.documentsui.breadcrumbs.BreadcrumbView
+                        android:id="@+id/breadcrumb_view_v2"
+                        android:focusable="false"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/colorSurfaceBright"
+                        android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+
+                    <!-- Windows-style path input. Hidden by default; tapping the breadcrumb
+                    area switches to this, typing a path and pressing Enter jumps to it. -->
+                    <EditText
+                        android:id="@+id/path_bar_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/breadcrumb_height"
+                        android:background="@null"
+                        android:gravity="center_vertical"
+                        android:importantForAutofill="no"
+                        android:imeOptions="actionGo"
+                        android:inputType="text|textNoSuggestions"
+                        android:maxLines="1"
+                        android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal"
+                        android:singleLine="true"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/TextAppearance.DocumentsUI.SearchBar"
+                        android:visibility="gone" />
+
+                </FrameLayout>
 
                 <androidx.coordinatorlayout.widget.CoordinatorLayout
                     android:id="@+id/container_save"

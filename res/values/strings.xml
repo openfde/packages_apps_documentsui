@@ -64,6 +64,8 @@
     <string name="menu_list">List view</string>
     <!-- Menu item that enters a mode to search for documents [CHAR LIMIT=28] -->
     <string name="menu_search">Search</string>
+    <!-- Toast shown when the user types a path in the path bar that cannot be resolved. -->
+    <string name="path_bar_invalid_path">Folder not found</string>
     <!-- Menu item that opens settings/options for a device (like an SD card). [CHAR LIMIT=28] -->
     <string name="menu_settings">Storage settings</string>
     <!-- Alternative menu item that opens settings/options for a device (like an SD card). [CHAR LIMIT=28] -->

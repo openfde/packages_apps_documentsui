@@ -174,8 +174,11 @@ public class IpcService extends Service {
                 }
             } else if (FileUtils.DELETE_FILE.equals(method)) {
                 // params 为文件实际路径：移至系统回收站（实现与
-                // ActionHandler.trashSelectedDocuments() 相同的回收流程）
-                FileUtils.trashPath(context,params);
+                // ActionHandler.trashSelectedDocuments() 相同的回收流程）。
+                // 必须同步阻塞到文件真正移入回收站后再返回：Launcher 批量删除多个文件时会
+                // 逐个调用本 IPC,如果这里仍是异步(AsyncTask 队列)返回,Launcher 端立刻重建
+                // 工作区,尚未执行的回收任务会被丢弃,最终只成功删掉第一个文件。
+                FileUtils.trashPathSync(context, params);
                 gotoClientApp("DELETE_FILE","");
             }else if(FileUtils.NEW_FILE.equals(method)){
                 String fileName = FileUtils.newFile();

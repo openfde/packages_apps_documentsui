@@ -170,7 +170,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
                     }
                 });
         mSearchBarView = activity.findViewById(getRes(R.id.searchbar_title));
-          mSearchBarView.setVisibility(VISIBLE);
+        mSearchBarView.setVisibility(VISIBLE);
         mCollapsingBarLayout = activity.findViewById(getRes(R.id.collapsing_toolbar));
         mDefaultActionBarBackground = mToolbar.getBackground();
         mDefaultOutlineProvider = mToolbar.getOutlineProvider();
@@ -429,14 +429,6 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
     }
 
     private void updateToolbar() {
-        // Hide or show the "Read-only" label.
-        if (isZipNgFlagEnabled()) {
-            final View label = mToolbar.findViewById(getRes(R.id.read_only_label));
-            if (label != null) {
-                final DocumentInfo dir = mActivity.getCurrentDirectory();
-                label.setVisibility(dir != null && dir.isInArchive() ? VISIBLE : GONE);
-            }
-        }
 
         if (mCollapsingBarLayout == null) {
             // Tablet mode does not use CollapsingBarLayout

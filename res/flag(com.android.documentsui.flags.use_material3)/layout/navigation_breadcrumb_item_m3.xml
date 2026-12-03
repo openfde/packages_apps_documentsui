@@ -45,6 +45,7 @@
         android:textAppearance="@style/BreadcrumbTextM3"
         android:background="@drawable/breadcrumb_item_background_m3" />
 
+  
     <ImageView
         android:id="@+id/breadcrumb_arrow"
         android:layout_width="@dimen/breadcrumb_item_arrow_size"

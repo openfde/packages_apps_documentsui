@@ -90,12 +90,13 @@
     <dimen name="breadcrumb_padding_horizontal">@dimen/space_extra_small_6</dimen>
     <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
     <dimen name="breadcrumb_item_padding_m3">8dp</dimen>
-    <dimen name="breadcrumb_item_padding_horizontal">12dp</dimen>
+    <dimen name="breadcrumb_item_padding_horizontal">4dp</dimen>
     <dimen name="breadcrumb_item_padding_vertical">6dp</dimen>
     <dimen name="breadcrumb_item_arrow_padding">@dimen/space_extra_small_2</dimen>
     <dimen name="breadcrumb_item_height_m3">32dp</dimen>
     <dimen name="breadcrumb_height">48dp</dimen>
     <dimen name="breadcrumb_item_arrow_size">20sp</dimen>
+    <dimen name="breadcrumb_item_arrow_width">10sp</dimen>
     <dimen name="breadcrumb_item_max_width">275dp</dimen>
     <dimen name="dir_elevation_m3">8dp</dimen>
     <dimen name="drag_shadow_size_m3">120dp</dimen>
@@ -271,7 +272,7 @@
     <dimen name="docked_searchbar_margin">8dp</dimen>
     <dimen name="docked_searchbar_padding">4dp</dimen>
     <dimen name="docked_searchbar_icon_padding">12dp</dimen>
-    <dimen name="docked_searchbar_text_width">250dp</dimen>
+    <dimen name="docked_searchbar_text_width">150dp</dimen>
 
     <dimen name="grid_inline_sync_margin_bottom">6dp</dimen>
     <dimen name="grid_inline_sync_margin_end">8dp</dimen>

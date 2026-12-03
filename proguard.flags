@@ -123,6 +123,7 @@
   int option_menu_launcher;
   int option_menu_new_window;
   int option_menu_search;
+  int option_menu_search_toggle;
   int option_menu_select_all;
   int option_menu_settings;
   int option_menu_show_hidden_files;

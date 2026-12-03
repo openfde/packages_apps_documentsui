@@ -113,6 +113,9 @@ public class SearchViewManager implements
     private @Nullable MenuItem mDockedSearch;
     private @Nullable EditText mDockedSearchEditText;
     private @Nullable FragmentManager mFragmentManager;
+    // Whether the docked search bar is currently visible. It is hidden by default and its
+    // visibility is toggled via the search button placed next to the grid/list toggle.
+    private boolean mDockedSearchShown = false;
 
     public SearchViewManager(
             SearchManagerListener listener,
@@ -453,9 +456,14 @@ public class SearchViewManager implements
 
         if (mShowDockedSearch && !mShowSearchBar) {
             // When show_docked_search is enabled, we replace the search icon with a docked
-            // searchbar.
+            // searchbar. The docked searchbar is hidden by default and its visibility is toggled
+            // by the search button placed to the left of the grid/list toggle.
             mMenuItem.setVisible(false);
-            mDockedSearch.setVisible(supportsSearch);
+            mDockedSearch.setVisible(supportsSearch && mDockedSearchShown);
+            final MenuItem searchToggle = mMenu.findItem(getRes(R.id.option_menu_search_toggle));
+            if (searchToggle != null) {
+                searchToggle.setVisible(supportsSearch);
+            }
         } else {
             // Recent root show open search bar, do not show duplicate search icon.
             mMenuItem.setVisible(supportsSearch && (!stack.isRecents() || !mShowSearchBar));
@@ -492,6 +500,31 @@ public class SearchViewManager implements
             }
         }
         return changed;
+    }
+
+    /**
+     * Toggles the visibility of the docked search bar (the {@code docked_search_toolbar}). The bar
+     * is hidden by default and is shown/hidden when the user taps the search button placed to the
+     * left of the grid/list toggle.
+     */
+    public void toggleDockedSearch() {
+        if (!mShowDockedSearch || mDockedSearch == null) {
+            return;
+        }
+
+        mDockedSearchShown = !mDockedSearchShown;
+        mDockedSearch.setVisible(mDockedSearchShown);
+        if (mDockedSearchShown) {
+            // Focus the search input box so that the search experience (chips, history fragment,
+            // etc.) is started the same way as focusing the always-visible docked search bar.
+            if (mDockedSearchEditText != null) {
+                mDockedSearchEditText.requestFocus();
+            }
+        } else {
+            // Hiding the bar also ends any in-progress search and clears the query.
+            mDockedSearchEditText.clearFocus();
+            cancelSearch();
+        }
     }
 
     /**
@@ -563,6 +596,11 @@ public class SearchViewManager implements
                     return;
                 }
 
+                // If a search query is being restored, show the docked search bar again.
+                mDockedSearchShown = true;
+                if (mDockedSearch != null) {
+                    mDockedSearch.setVisible(mDockedSearchShown);
+                }
                 onSearchExpanded();
                 mDockedSearchEditText.setText(mCurrentSearch);
 
