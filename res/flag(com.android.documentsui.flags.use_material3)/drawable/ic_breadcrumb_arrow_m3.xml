@@ -13,15 +13,14 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960"
+    android:width="10dp"
+    android:height="20dp"
+    android:viewportWidth="264"
+    android:viewportHeight="560"
     android:autoMirrored="false">
-    <!-- Windows style "/" separator instead of a chevron arrow. -->
-    <path
-        android:fillColor="?attr/colorSecondary"
-        android:pathData="M340,200 L400,200 L196,760 L136,760 Z"/>
+
+  <path
+      android:fillColor="?attr/colorSecondary"
+      android:pathData="M204,40 L264,40 L60,520 L0,520 Z"/>
 </vector>

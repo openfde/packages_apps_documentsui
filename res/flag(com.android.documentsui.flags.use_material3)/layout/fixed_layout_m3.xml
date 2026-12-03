@@ -207,7 +207,7 @@
                             android:id="@+id/horizontal_breadcrumb"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+                            android:paddingHorizontal="@dimen/space_extra_small_4" />
 
                         <!-- We only want the path item to be focusable, the whole row should not be
                         focusable. -->
@@ -217,7 +217,7 @@
                             android:background="?attr/colorSurfaceBright"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
+                            android:paddingHorizontal="@dimen/space_extra_small_4" />
 
                         <!-- Windows-style path input. Hidden by default; tapping the breadcrumb
                         area switches to this, typing a path and pressing Enter jumps to it. -->
@@ -231,7 +231,7 @@
                             android:imeOptions="actionGo"
                             android:inputType="text|textNoSuggestions"
                             android:maxLines="1"
-                            android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal"
+                            android:paddingHorizontal="@dimen/space_extra_small_4"
                             android:singleLine="true"
                             android:textColor="?attr/colorOnSurface"
                             android:textColorHint="?attr/colorOnSurfaceVariant"
