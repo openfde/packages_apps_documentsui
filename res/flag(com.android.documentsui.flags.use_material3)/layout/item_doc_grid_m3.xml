@@ -20,7 +20,7 @@
     android:layout_width="@dimen/grid_width_m3"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/grid_item_margin_m3"
-    android:background="@drawable/grid_item_background"
+    android:background="@drawable/list_item_background_m3"
     android:clickable="true"
     android:padding="@dimen/grid_item_margin_m3"
     android:defaultFocusHighlightEnabled="false"

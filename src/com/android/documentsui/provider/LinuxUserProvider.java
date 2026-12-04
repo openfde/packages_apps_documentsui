@@ -3,8 +3,10 @@ package com.android.documentsui.provider;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.graphics.Point;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
@@ -161,6 +163,19 @@ public class LinuxUserProvider extends DocumentsProvider {
                 ? ParcelFileDescriptor.MODE_READ_WRITE
                 : ParcelFileDescriptor.MODE_READ_ONLY;
         return ParcelFileDescriptor.open(new File(documentId), pfdMode);
+    }
+
+    @Override
+    public AssetFileDescriptor openDocumentThumbnail(String documentId, Point sizeHint,
+            @Nullable CancellationSignal signal) throws FileNotFoundException {
+        // 图片缩略图：与其它目录保持一致 —— 返回原图只读流，
+        // 由客户端 ImageDecoder 按 sizeHint 采样缩放(调用方仅对
+        // FLAG_SUPPORTS_THUMBNAIL 的 image/* 文档请求缩略图)。
+        AssetFileDescriptor afd = FileUtils.openDocumentThumbnail(documentId, sizeHint);
+        if (afd == null) {
+            throw new FileNotFoundException("Failed to open thumbnail for " + documentId);
+        }
+        return afd;
     }
 
     @Override
