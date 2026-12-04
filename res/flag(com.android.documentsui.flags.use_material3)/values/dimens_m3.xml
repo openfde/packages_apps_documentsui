@@ -324,7 +324,7 @@
     <dimen name="banner_message_icon_padding_end">@dimen/space_small_1</dimen>
     <dimen name="banner_action_button_padding_end">12dp</dimen>
 
-    <dimen name="focus_ring_width">3dp</dimen>
+    <dimen name="focus_ring_width">0dp</dimen>
     <!-- 3dp focus ring width + 2dp gap between the rin g and the content -->
     <dimen name="focus_ring_gap">5dp</dimen>
     <dimen name="hover_overlay_alpha">0.08</dimen>

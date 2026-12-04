@@ -10,6 +10,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.database.MatrixCursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -17,6 +18,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
@@ -24,6 +26,7 @@ import android.graphics.drawable.Drawable;
 import android.media.ThumbnailUtils;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -1076,6 +1079,33 @@ public class FileUtils {
     public static Bitmap getThumbnail(String imagePath, int width, int height) {
         Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
         return ThumbnailUtils.extractThumbnail(bitmap, width, height);
+    }
+
+    /**
+     * 打开图片文件的缩略图流，供 {@code openDocumentThumbnail} 复用。
+     *
+     * <p>与系统其它目录(MediaDocumentsProvider/ExternalStorageProvider)展示缩略图的逻辑保持一致：
+     * 把原图以只读 AssetFileDescriptor 返回，由客户端(ImageDecoder)按传入的
+     * sizeHint 采样缩放，避免 provider 侧重复解码/编码。
+     *
+     * @param documentId 图片文件路径
+     * @return 非空表示成功；文件不存在/非文件/打开失败时返回 null。
+     */
+    @Nullable
+    public static AssetFileDescriptor openDocumentThumbnail(String documentId, Point sizeHint) {
+        File file = new File(documentId);
+        if (!file.exists() || !file.isFile()) {
+            Log.w(TAG, "openDocumentThumbnail: not a file or missing: " + documentId);
+            return null;
+        }
+        try {
+            ParcelFileDescriptor pfd = ParcelFileDescriptor.open(file,
+                    ParcelFileDescriptor.MODE_READ_ONLY);
+            return new AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH);
+        } catch (IOException e) {
+            Log.e(TAG, "openDocumentThumbnail failed: " + documentId, e);
+            return null;
+        }
     }
 
     public static String getMimeType(File file) {
