@@ -108,8 +108,8 @@
           <solid android:color="@color/overlay_hover_color_percentage"/>
        </shape>
    -->
-  <color name="overlay_hover_color_percentage">#1FA4A9B2</color> <!-- 8% -->
-  <color name="overlay_selected_color_percentage">#33A4A9B2</color> <!-- 8% -->
+  <color name="overlay_hover_color_percentage">#1F37B0E6</color> <!-- 8% -->
+  <color name="overlay_selected_color_percentage">#3337B0E6</color> <!-- 8% -->
 
   <!-- 20% black -->
   <color name="selection_shadow_black">#33000000</color>
