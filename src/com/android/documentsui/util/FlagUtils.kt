@@ -240,9 +240,13 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isDragsFromOtherAppsEnabled(): Boolean {
-            return getInstance()
-                .overrides
-                .getOrDefault(Flags.FLAG_DRAGS_FROM_OTHER_APPS, Flags.dragsFromOtherApps())
+            // FDE fork: always enable cross-app drag & drop (e.g. dragging files between DocumentsUI
+            // and the desktop launcher), regardless of the build-time aconfig value which is fixed
+            // read-only and evaluates to false in this build.
+            return true;
+            // return getInstance()
+            //     .overrides
+            //     .getOrDefault(Flags.FLAG_DRAGS_FROM_OTHER_APPS, Flags.dragsFromOtherApps())
         }
 
         @JvmStatic
