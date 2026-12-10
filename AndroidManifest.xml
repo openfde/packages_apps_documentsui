@@ -204,8 +204,8 @@
             android:theme="@android:style/Theme.NoDisplay">
 
             <layout
-                android:minWidth="1200dp"
-                android:minHeight="800dp"
+                android:minWidth="800dp"
+                android:minHeight="500dp"
                 android:defaultWidth="1200dp"
                 android:defaultHeight="800dp" />
 
@@ -272,8 +272,8 @@
             android:configChanges="locale|layoutDirection">
 
             <layout
-                android:minWidth="1200dp"
-                android:minHeight="800dp"
+                android:minWidth="800dp"
+                android:minHeight="500dp"
                 android:defaultWidth="1200dp"
                 android:defaultHeight="800dp" />
 
