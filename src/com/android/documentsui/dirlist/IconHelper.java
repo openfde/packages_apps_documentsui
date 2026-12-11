@@ -172,8 +172,42 @@ public class IconHelper {
             ImageView iconThumb,
             ImageView iconMime,
             @Nullable ImageView subIconMime) {
+        // .desktop launcher files: show the icon declared inside the file, exactly like a desktop
+        // launcher would, instead of a generic mime icon.
+        if (DesktopFileUtils.isDesktopFile(doc)) {
+            loadDesktopIcon(doc, iconThumb, iconMime, subIconMime);
+            return;
+        }
         load(doc.derivedUri, doc.userId, doc.mimeType, doc.flags, doc.icon, doc.lastModified,
                 iconThumb, iconMime, subIconMime);
+    }
+
+    /**
+     * Loads the launcher icon of a {@code .desktop} file as this item's thumbnail, falling back to
+     * the conventional mime icon when the declared icon cannot be resolved.
+     */
+    private void loadDesktopIcon(DocumentInfo doc, ImageView iconThumb, ImageView iconMime,
+            @Nullable ImageView subIconMime) {
+        final Drawable mimeIcon = getDocumentIcon(mContext, doc);
+        if (subIconMime != null) {
+            setMimeIcon(subIconMime, mimeIcon);
+        }
+
+        final Bitmap desktopIcon = DesktopFileUtils.loadIcon(mContext, doc, mCurrentSize.x);
+        if (desktopIcon != null) {
+            iconThumb.setImageBitmap(desktopIcon);
+            iconThumb.setAlpha(1f);
+            if (isUseMaterial3FlagEnabled()) {
+                ((ShapeableImageView) iconThumb).setStrokeWidth(0);
+            } else {
+                // Clear the thumbnail tint so launcher icons keep their real colors.
+                iconThumb.setImageTintList(null);
+            }
+            hideImageView(iconMime);
+        } else {
+            setMimeIcon(iconMime, mimeIcon);
+            hideImageView(iconThumb);
+        }
     }
 
     /**

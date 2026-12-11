@@ -571,6 +571,12 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
             return true;
         }
 
+        // Pressing F2 on a focused/selected item opens the rename dialog, like the
+        // Ctrl+Enter shortcut below (desktop style).
+        if (keyCode == KeyEvent.KEYCODE_F2 && event.hasNoModifiers()) {
+            return renameViaShortcut();
+        }
+
         return mActivityInputHandler.onKeyDown(keyCode, event)
                 || mSharedInputHandler.onKeyDown(keyCode, event)
                 || super.onKeyDown(keyCode, event);
@@ -618,17 +624,25 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                 case KeyEvent.KEYCODE_ENTER:
                     {
                         if (!isUseMaterial3FlagEnabled()) break;
-                        final Selection<String> selected = mInjector.actions.getFocusedOrSelected();
-                        if (selected.size() != 1) return true;
-                        final DirectoryFragment dir = getDirectoryFragment();
-                        if (dir == null) return true;
-                        dir.renameDocuments(selected);
+                        return renameViaShortcut();
                     }
-                    return true;
             }
         }
 
         return super.onKeyShortcut(keyCode, event);
+    }
+
+    /**
+     * Renames the focused item, or the single selected item. Does nothing when there are multiple
+     * items selected (batch renaming is not supported). Used by the F2 and Ctrl+Enter shortcuts.
+     */
+    private boolean renameViaShortcut() {
+        final Selection<String> selected = mInjector.actions.getFocusedOrSelected();
+        if (selected.size() != 1) return true;
+        final DirectoryFragment dir = getDirectoryFragment();
+        if (dir == null) return true;
+        dir.renameDocuments(selected);
+        return true;
     }
 
     @Override

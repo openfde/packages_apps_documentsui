@@ -244,15 +244,21 @@ final class GridDocumentHolder extends DocumentHolder {
 
         mIconHelper.load(mDoc, mIconThumb, mIconMimeLg, mIconMimeSm);
 
+        // .desktop launcher files: display the localized Name declared inside the file instead of
+        // the raw file name, just like a desktop launcher.
+        String title = DesktopFileUtils.getDisplayName(mContext, mDoc);
+        if (title == null) {
+            title = mDoc.displayName;
+        }
         if (isUseMaterial3FlagEnabled()) {
             // Only Normal type works with ellipsize=middle.
-            mTitle.setText(mDoc.displayName, TextView.BufferType.NORMAL);
+            mTitle.setText(title, TextView.BufferType.NORMAL);
         } else {
-            mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
+            mTitle.setText(title, TextView.BufferType.SPANNABLE);
         }
         mTitle.setVisibility(View.VISIBLE);
         // Show the full name in a tooltip.
-        itemView.setTooltipText(mDoc.displayName);
+        itemView.setTooltipText(title);
 
         // If file is partial, we want to show summary field as that's more relevant than
         // fileSize and date.

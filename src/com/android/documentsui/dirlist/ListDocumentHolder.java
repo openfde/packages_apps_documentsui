@@ -349,12 +349,18 @@ final class ListDocumentHolder extends DocumentHolder {
 
         mIconHelper.load(mDoc, mIconThumb, mIconMime, /* subIconMime= */ null);
 
+        // .desktop launcher files: display the localized Name declared inside the file instead of
+        // the raw file name, just like a desktop launcher.
+        String title = DesktopFileUtils.getDisplayName(mContext, mDoc);
+        if (title == null) {
+            title = mDoc.displayName;
+        }
         if (isUseMaterial3FlagEnabled()) {
             // Only Normal type work with ellipsize=middle.
-            mTitle.setText(mDoc.displayName, TextView.BufferType.NORMAL);
-            mTitle.setTooltipText(mDoc.displayName);
+            mTitle.setText(title, TextView.BufferType.NORMAL);
+            mTitle.setTooltipText(title);
         } else {
-            mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
+            mTitle.setText(title, TextView.BufferType.SPANNABLE);
         }
 
         adjustColumnWidthForSummary();

@@ -172,25 +172,29 @@
 
                         <!-- File navigation history, on the far left of the title bar. The buttons
                                                 share the search box center line and match the other icon buttons. -->
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/action_back"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="@dimen/space_extra_small_2"
-                            android:contentDescription="@string/button_back"
-                            android:enabled="false"
-                            app:icon="@drawable/ic_arrow_back_m3" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/action_back"
+                        style="@style/Widget.Material3.Button.IconButton"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:contentDescription="@string/button_back"
+                        android:enabled="false"
+                        app:icon="@drawable/ic_arrow_back_m3"
+                        app:iconSize="20dp"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/action_forward"
-                            style="@style/Widget.Material3.Button.IconButton"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:layout_marginEnd="@dimen/space_extra_small_4"
-                            android:contentDescription="@string/button_forward"
-                            android:enabled="false"
-                            app:icon="@drawable/ic_arrow_forward_m3" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/action_forward"
+                        style="@style/Widget.Material3.Button.IconButton"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:contentDescription="@string/button_forward"
+                        android:enabled="false"
+                        app:iconSize="20dp"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:icon="@drawable/ic_arrow_forward_m3" />
                     </LinearLayout>
 
                     <!-- Footer of right hand side: Breadcrumbs and Picker footer. -->

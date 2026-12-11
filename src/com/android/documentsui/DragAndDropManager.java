@@ -31,6 +31,7 @@ import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ContentProviderClient;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -841,6 +842,15 @@ public interface DragAndDropManager {
                 ClipData clipData,
                 DocumentsAccess docs,
                 CompletableFuture<DocumentStack> dstStack) {
+            // FDE fork: clips received from other apps (e.g. the launcher) often carry no extras
+            // on their ClipDescription. Multiple drop paths assume a non-null extras bundle (op
+            // type calculation, clip rewriting, DocumentClipper), which is fine in AOSP only
+            // because those paths are unreachable for cross-app drops while the flags are off.
+            // Normalize here so cross-app drops don't NPE on a null bundle.
+            final ClipDescription description = clipData == null ? null : clipData.getDescription();
+            if (description != null && description.getExtras() == null) {
+                description.setExtras(new PersistableBundle());
+            }
             return new DropOperation(
                     permissions,
                     clipData,
@@ -1008,66 +1018,16 @@ public interface DragAndDropManager {
                                 return opType;
                             }
 
+                            // FDE fork: this code path is only reachable for drags from other
+                            // applications (drags initiated inside DocumentsUI always carry the
+                            // `dragAndDropMgr:srcRoot` extra and therefore yield a known op type from
+                            // `calculateOpTypeSync` above, including cross-window drags within the
+                            // same app). Files dragged from another app into DocumentsUI must always
+                            // be copied -- never moved -- regardless of whether the source and
+                            // destination happen to share a provider; a move would delete the source
+                            // file in the originating app.
                             assert !mIsDragFromSameApp;
-
-                            final Uri dstRootUri = dstRoot.getUri();
-                            final String dstDocId = dstStack.peek().documentId;
-                            Set<String> dstChildDocIds = null;
-                            String srcParentDocId = null;
-                            Uri srcUri = null;
-
-                            boolean canCopyAll = true;
-                            boolean canMoveAll = true;
-
-                            for (int i = 0; i < clipData.getItemCount(); ++i) {
-                                srcUri = clipData.getItemAt(i).getUri();
-
-                                if (srcUri == null) {
-                                    canCopyAll = false;
-                                    canMoveAll = false;
-                                    break;
-                                }
-
-                                if (Providers.isSameProvider(dstRootUri, srcUri)) {
-                                    // NOTE: Drag-and-drop within the same provider should never
-                                    // result in a copy.
-                                    canCopyAll = false;
-
-                                    // NOTE: Prohibit moving a document into its parent to prevent
-                                    // the document from being replaced by a disambiguated copy of
-                                    // itself, e.g. "Parent/File.txt" -> "Parent/File (1).txt".
-                                    srcParentDocId = getParentDocumentId(srcUri, dstRoot.userId);
-                                    if (srcParentDocId != null) {
-                                        if (srcParentDocId.equals(dstDocId)) {
-                                            canMoveAll = false;
-                                        }
-                                    } else {
-                                        // NOTE: This code path is a fallback for providers which do
-                                        // not implement `DocumentsProvider#findDocumentPath()`.
-                                        if (dstChildDocIds == null) {
-                                            dstChildDocIds = getChildDocumentIds(dstRoot, dstDocId);
-                                        }
-                                        if (dstChildDocIds == null
-                                                || dstChildDocIds.contains(getDocumentId(srcUri))) {
-                                            canMoveAll = false;
-                                        }
-                                    }
-                                } else {
-                                    // NOTE: Drag-and-drop across different providers should never
-                                    // result in a move.
-                                    canMoveAll = false;
-                                }
-
-                                if (!canCopyAll && !canMoveAll) {
-                                    break;
-                                }
-                            }
-
-                            return canMoveAll
-                                    ? FileOperationService.OPERATION_MOVE
-                                    : canCopyAll
-                                            ? FileOperationService.OPERATION_COPY
-                                            : FileOperationService.OPERATION_UNKNOWN;
+                            return FileOperationService.OPERATION_COPY;
                         },
                         bgThreadExecutor);
             }
@@ -1188,6 +1148,30 @@ public interface DragAndDropManager {
                 }
             }
 
+            /**
+             * FDE fork: authorities of DocumentsUI's own Linux volume/user documents providers. URIs
+             * under these authorities are fully accessible to DocumentsUI without any drag-originated
+             * URI grant, so the cross-app drop security gates can be relaxed for them.
+             */
+            private static final String FUSIONVOLUME_AUTHORITY =
+                    "com.android.documentsui.fusionvolume";
+            private static final String LINUX_USER_AUTHORITY = "com.android.documentsui.linux.user";
+
+            private static boolean isDocumentsUiAuthority(@Nullable String authority) {
+                return FUSIONVOLUME_AUTHORITY.equals(authority)
+                        || LINUX_USER_AUTHORITY.equals(authority);
+            }
+
+            private static boolean areAllUrisFromDocumentsUi(ClipData clipData) {
+                for (int i = 0; i < clipData.getItemCount(); ++i) {
+                    final Uri uri = clipData.getItemAt(i).getUri();
+                    if (uri == null || !isDocumentsUiAuthority(uri.getAuthority())) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             // NOTE: DocumentsUI expects URIs to adhere to the Documents contract but some apps may
             // put non-Document URIs in clip data that we can still handle. The Launcher, for
             // instance, puts MediaStore URIs in clip data which we are able to rewrite to External
@@ -1228,13 +1212,6 @@ public interface DragAndDropManager {
                                 return clipData;
                             }
 
-                            // NOTE: If permissions were not obtained the drag source application
-                            // could be a bad actor attempting to leverage DocUI's MANAGE_DOCUMENTS
-                            // permission. Abort rewriting clip data to reject the drop operation.
-                            if (permissions == null) {
-                                return null;
-                            }
-
                             try {
                                 ClipData result = null;
                                 ClipData.Item item = null;
@@ -1242,8 +1219,14 @@ public interface DragAndDropManager {
                                     item = rewrite(clipData.getItemAt(i), docs, providers, userId);
 
                                     if (item == null) {
-                                        Log.e(TAG, "Unable to rewrite item");
-                                        return null;
+                                        // FDE fork: some apps (e.g. the launcher, which additionally
+                                        // exposes desktop files via its own FileProvider for chat-app
+                                        // sharing) put non-document content URIs next to document URIs
+                                        // in the clip data. Such items cannot be handled by the
+                                        // document-based copy pipeline, so skip them instead of
+                                        // rejecting the entire drop; any rewritable URIs are kept.
+                                        Log.e(TAG, "Unable to rewrite item, skipping");
+                                        continue;
                                     }
 
                                     if (result == null) {
@@ -1251,6 +1234,22 @@ public interface DragAndDropManager {
                                     } else {
                                         result.addItem(item);
                                     }
+                                }
+                                if (result == null) {
+                                    Log.e(TAG, "Unable to rewrite any items");
+                                    return null;
+                                }
+
+                                // NOTE: If permissions were not obtained the drag source application
+                                // could be a bad actor attempting to leverage DocUI's MANAGE_DOCUMENTS
+                                // permission. Abort rewriting to reject the drop, unless every
+                                // surviving URI is hosted by DocumentsUI itself: DocumentsUI has full
+                                // access to its own providers with no drag-originated grant required
+                                // (e.g. desktop files the launcher hands us through the Linux volume
+                                // provider), so a denied/null grant there is expected and harmless.
+                                if (permissions == null && !areAllUrisFromDocumentsUi(result)) {
+                                    Log.e(TAG, "Unable to rewrite without drag and drop permissions");
+                                    return null;
                                 }
                                 return result;
                             } catch (Exception e) {
@@ -1282,10 +1281,16 @@ public interface DragAndDropManager {
                 // attribute, DocumentsUI would be unable to guarantee that the drag source
                 // application actually holds permissions for the URIs we are attempting to rewrite.
                 // TODO(b/454036239): Remove once the confused deputy vulnerability is mitigated.
+                // FDE fork: URIs hosted by DocumentsUI itself (Linux volume/user providers) are
+                // trusted regardless of that flag, since DocumentsUI needs no external grant to
+                // access its own provider and the source (e.g. the launcher) legitimately builds
+                // these URIs from absolute file paths.
                 final ProviderInfo info = providers.getProviderInfo(userId, uri.getAuthority());
                 if (info == null || !info.forceUriPermissions) {
-                    Log.e(TAG, "Unable to rewrite security vulnerable URI");
-                    return null;
+                    if (!isDocumentsUiAuthority(uri.getAuthority())) {
+                        Log.e(TAG, "Unable to rewrite security vulnerable URI");
+                        return null;
+                    }
                 }
 
                 if (Providers.isMediaStoreUri(uri)) {
