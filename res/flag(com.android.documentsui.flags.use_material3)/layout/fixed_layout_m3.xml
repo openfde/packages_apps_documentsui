@@ -157,6 +157,7 @@
                     android:orientation="horizontal" />
 
                 <LinearLayout
+                    android:id="@+id/roots_sidebar_nav_buttons"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:gravity="center_vertical"
@@ -164,7 +165,7 @@
                     android:orientation="horizontal">
 
                      <LinearLayout
-                        android:id="@+id/roots_sidebar_nav_buttons"
+                        
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
                         android:gravity="center_vertical"
@@ -172,29 +173,29 @@
 
                         <!-- File navigation history, on the far left of the title bar. The buttons
                                                 share the search box center line and match the other icon buttons. -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/action_back"
-                        style="@style/Widget.Material3.Button.IconButton"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:contentDescription="@string/button_back"
-                        android:enabled="false"
-                        app:icon="@drawable/ic_arrow_back_m3"
-                        app:iconSize="20dp"
-                        app:iconGravity="textStart"
-                        app:iconPadding="0dp" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/action_back"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:contentDescription="@string/button_back"
+                            android:enabled="false"
+                            app:icon="@drawable/ic_arrow_back_m3"
+                            app:iconSize="20dp"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/action_forward"
-                        style="@style/Widget.Material3.Button.IconButton"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:contentDescription="@string/button_forward"
-                        android:enabled="false"
-                        app:iconSize="20dp"
-                        app:iconGravity="textStart"
-                        app:iconPadding="0dp"
-                        app:icon="@drawable/ic_arrow_forward_m3" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/action_forward"
+                            style="@style/Widget.Material3.Button.IconButton"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:contentDescription="@string/button_forward"
+                            android:enabled="false"
+                            app:iconSize="20dp"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:icon="@drawable/ic_arrow_forward_m3" />
                     </LinearLayout>
 
                     <!-- Footer of right hand side: Breadcrumbs and Picker footer. -->

@@ -6,6 +6,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import com.android.documentsui.provider.FileUtils;
 
 public class ResizeHandleHelper {
     private static final int MIN_WIDTH = 150;  
@@ -35,6 +36,7 @@ public class ResizeHandleHelper {
     }
 
     private void setupResizeHandle() {
+        float dpiScale = FileUtils.getDpiScale(resizableView.getContext());
         resizeHandle.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -47,7 +49,7 @@ public class ResizeHandleHelper {
                     case MotionEvent.ACTION_MOVE:
                         float deltaX = event.getRawX() - startX;
                         int newWidth = startWidth + (int) deltaX;
-                        if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
+                        if (newWidth >= (MIN_WIDTH * dpiScale) && newWidth <= (MAX_WIDTH * dpiScale)) {
                             layoutParams.width = newWidth;
                             layoutParams2.width = newWidth;
                             resizableView.setLayoutParams(layoutParams);
