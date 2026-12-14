@@ -82,6 +82,8 @@ import android.os.Looper;
 import java.util.Locale;
 import android.provider.Settings;
 import android.os.PersistableBundle;
+import android.util.DisplayMetrics;
+
 
 public class FileUtils {
 
@@ -1869,5 +1871,10 @@ public static final String QUERY_ARG_LAST_MODIFIED_AFTER =
         }
         // 删除文件或已经清空的空文件夹
         file.delete();
+    }
+
+    public static float getDpiScale(Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        return metrics.density;
     }
 }
