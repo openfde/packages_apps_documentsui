@@ -964,7 +964,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
                 return;
             }
             intent.setComponent(
-                    new ComponentName("android", "com.android.internal.app.ResolverActivity"));
+                    new ComponentName("android", "com.android.internal.app.ResolverDialogHostActivity"));
             if (isUseNewOpenWithEnabled()) {
                 intent.putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false);
             }
