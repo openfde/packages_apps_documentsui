@@ -27,6 +27,7 @@ import android.os.Parcelable;
 import android.os.PersistableBundle;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.recyclerview.selection.Selection;
 
@@ -230,10 +231,32 @@ public abstract class UrisSupplier implements Parcelable {
             for (int i = 0; i < clipData.getItemCount(); ++i) {
                 Uri uri = clipData.getItemAt(i).getUri();
                 assert(uri != null);
-                docs.add(uri);
+                docs.add(normalizeClipboardUri(uri));
             }
 
             return docs;
+        }
+
+        /**
+         * Normalizes URIs before handing them to the file operation service.
+         *
+         * <p>Host file references that arrive from the OpenFDE (waydroid) clipboard are
+         * carried as {@code file://} URIs whose paths are Linux HOST paths. They must be
+         * converted into this app's linux-user document URI (which resolves the same file
+         * inside the container) so that {@link FileOperationService} can open them through
+         * a {@link DocumentsProvider}.</p>
+         */
+        @Nullable
+        private static Uri normalizeClipboardUri(@Nullable Uri uri) {
+            if (uri == null || !"file".equals(uri.getScheme())) {
+                return uri;
+            }
+            String containerPath = com.android.documentsui.provider.FileUtils
+                    .hostPathToContainerPath(uri.getPath());
+            if (containerPath == null) {
+                return uri;
+            }
+            return com.android.documentsui.provider.FileUtils.toLinuxDocumentUri(containerPath);
         }
 
         @Override

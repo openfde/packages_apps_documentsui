@@ -92,7 +92,9 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                 for (int i = 0; i < count; ++i) {
                     ClipData.Item item = clipData.getItemAt(i);
                     Uri uri = item.getUri();
-                    if (isDocumentUri(uri)) {
+                    // Host file references coming from the OpenFDE (waydroid) clipboard
+                    // arrive as file:// URIs; treat them as pasteable documents as well.
+                    if (isDocumentUri(uri) || (uri != null && "file".equals(uri.getScheme()))) {
                         return true;
                     }
                 }

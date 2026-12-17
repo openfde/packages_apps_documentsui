@@ -32,6 +32,7 @@ import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.dirlist.AppsRowItemData.AppData;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.provider.FileUtils;
+import com.android.documentsui.provider.LinuxUserProvider;
 import com.android.documentsui.util.NetUtils;
 import com.android.documentsui.util.SPUtils;
 
@@ -435,6 +436,17 @@ public class IpcService extends Service {
         if (uri == null) {
             return null;
         }
+        // Host file references arriving from the OpenFDE (waydroid) clipboard use
+        // file:// URIs whose path is a Linux HOST path. Map it back to the same file
+        // as seen from inside the container (see provider.FileUtils#hostPathToContainerPath).
+        if ("file".equals(uri.getScheme())) {
+            String containerPath = FileUtils.hostPathToContainerPath(uri.getPath());
+            if (containerPath == null) {
+                return null;
+            }
+            File src = new File(containerPath);
+            return src.exists() ? src : null;
+        }
         final String docId;
         try {
             docId = DocumentsContract.getDocumentId(uri);
@@ -442,7 +454,16 @@ public class IpcService extends Service {
             Log.w(TAG, "resolveLocalFile: cannot parse document id: " + uri, e);
             return null;
         }
-        if (docId == null || !docId.startsWith(DOC_ROOT_ID_EXTERNAL)) {
+        if (docId == null) {
+            return null;
+        }
+        // OpenFDE Linux-volume documents carry an absolute container path as their
+        // document id (e.g. /volumes/<uuid>/...), which is directly usable as a File.
+        if (LinuxUserProvider.AUTHORITY.equals(uri.getAuthority())) {
+            File src = new File(docId);
+            return src.exists() ? src : null;
+        }
+        if (!docId.startsWith(DOC_ROOT_ID_EXTERNAL)) {
             return null;
         }
         String rel = docId.substring(DOC_ROOT_ID_EXTERNAL.length());

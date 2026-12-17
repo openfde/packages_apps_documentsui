@@ -986,6 +986,50 @@ public class FileUtils {
         return result;
     }
 
+    /**
+     * Maps a Linux HOST filesystem path (as received from the OpenFDE/waydroid
+     * clipboard) back to the same file as seen from inside the Android container:
+     * <ul>
+     *   <li>Android external-storage files are exposed on the host under the
+     *       {@code openfde.host_data_path}/data/media/0/... directory, so they map back
+     *       to the container's {@code /data/media/0/...}.</li>
+     *   <li>Any other host path is reached through the {@code /volumes/<uuid>} bind
+     *       mount of the host root.</li>
+     * </ul>
+     *
+     * @param hostPath absolute path on the Linux host
+     * @return absolute container path, or {@code null} when the path cannot be mapped
+     */
+    public static String hostPathToContainerPath(String hostPath) {
+        if (hostPath == null || hostPath.isEmpty()) {
+            return null;
+        }
+        try {
+            String hostDataPath = SystemProperties.get("openfde.host_data_path");
+            if (!TextUtils.isEmpty(hostDataPath)) {
+                String externalPrefix = hostDataPath + "/data/media/0/";
+                if (hostPath.startsWith(externalPrefix)) {
+                    return "/data/media/0/" + hostPath.substring(externalPrefix.length());
+                }
+            }
+            String uuid = getLinuxUUID();
+            if (uuid != null && !uuid.isEmpty()) {
+                return VOLUMES + uuid + hostPath;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    /**
+     * Builds the linux-user document URI that serves {@code containerPath} inside the
+     * container, so file operations can open the file through a {@link DocumentsProvider}.
+     */
+    public static Uri toLinuxDocumentUri(String containerPath) {
+        return DocumentsContract.buildDocumentUri(LinuxUserProvider.AUTHORITY, containerPath);
+    }
+
     public static int findNthSlashIndex(String str, int n) {
         int index = -1;
         int count = 0;
