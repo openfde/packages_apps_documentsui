@@ -56,11 +56,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
+                <!-- Real image/video thumbnails are shown at their original width/height ratio
+                     inside the square icon box (letterboxed with transparent margins), keeping the
+                     same logic as the Launcher desktop (Launcher3 FileUtils.fitToSquare). -->
                 <com.android.documentsui.GridItemThumbnail
                     android:id="@+id/icon_thumb"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:tint="?attr/gridItemTint"
                     android:tintMode="src_over"/>

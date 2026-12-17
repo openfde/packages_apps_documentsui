@@ -54,14 +54,14 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                android:scaleType="centerInside" />
+                android:scaleType="fitCenter" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/icon_thumb"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
+                android:scaleType="fitCenter"
                 style="@style/ListThumbnailImageViewStyle" />
 
             <ImageView

@@ -80,6 +80,12 @@ final class RuntimeDocumentClipper implements DocumentClipper {
     public boolean hasItemsToPaste() {
         if (mClipboard.hasPrimaryClip()) {
             ClipData clipData = mClipboard.getPrimaryClip();
+            if (clipData == null) {
+                // The primary clip may be cleared between the hasPrimaryClip() and
+                // getPrimaryClip() calls (e.g. another app cleared the clipboard), in
+                // which case getPrimaryClip() can return null.
+                return false;
+            }
 
             int count = clipData.getItemCount();
             if (count > 0) {

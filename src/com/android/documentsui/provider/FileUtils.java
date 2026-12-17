@@ -1278,9 +1278,13 @@ public class FileUtils {
     public static Uri pasteFileFromClipboard(Context context) {
         try {
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                return null;
+            }
             ClipData clip = clipboard.getPrimaryClip();
-            if (clip == null) {
+            if (clip == null || clip.getItemCount() == 0) {
                 Log.i("bella", "pasteFileFromClipboard........ clip is null ");
+                return null;
             }
             ClipData.Item item = clip.getItemAt(0);
             return item.getUri();

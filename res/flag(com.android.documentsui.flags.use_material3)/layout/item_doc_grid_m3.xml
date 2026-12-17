@@ -43,21 +43,24 @@
             app:strokeWidth="0dp"
             app:cardElevation="0dp"
             android:layout_width="@dimen/grid_item_icon_width"
-            android:layout_height="@dimen/grid_item_icon_height"
+            android:layout_height="@dimen/grid_item_icon_width"
             android:layout_gravity="center">
 
+            <!-- Real image/video thumbnails are shown at their original width/height ratio
+                 inside the square icon box (letterboxed with transparent margins), keeping the
+                 same logic as the Launcher desktop (Launcher3 FileUtils.fitToSquare). -->
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/icon_thumb"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
+                android:scaleType="fitCenter"
                 style="@style/GridThumbnailImageViewStyle" />
 
             <com.android.documentsui.GridItemThumbnail
                 android:id="@+id/icon_mime_lg"
-                android:layout_width="@dimen/icon_size_m3"
-                android:layout_height="@dimen/icon_size_m3"
+                android:layout_width="@dimen/grid_item_icon_width"
+                android:layout_height="@dimen/grid_item_icon_width"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:scaleType="fitCenter" />
