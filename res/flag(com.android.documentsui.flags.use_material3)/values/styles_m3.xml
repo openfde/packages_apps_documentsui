@@ -70,6 +70,9 @@
 
     <style name="ListThumbnailCardViewStyle" parent="@style/ThumbnailCardViewStyle">
         <item name="cardCornerRadius">@dimen/list_item_thumbnail_corner_radius</item>
+        <!-- List rows show the icon/thumbnail without a white (light) or dark (dark mode)
+             rounded-rect tile behind it, consistent with the Launcher desktop look. -->
+        <item name="cardBackgroundColor">@android:color/transparent</item>
     </style>
 
     <style name="GridThumbnailCardViewStyle" parent="@style/ThumbnailCardViewStyle" />

@@ -76,8 +76,6 @@ public class IconHelper {
     private final UserId mManagedUser;
     private final UserManagerState mUserManagerState;
     private final ConfigStore mConfigStore;
-    // It will be 0 when use_material3 flag is OFF.
-    private final int mThumbnailStrokeWidth;
 
     /**
      * @param mode MODE_GRID or MODE_LIST
@@ -102,13 +100,6 @@ public class IconHelper {
         mMaybeShowBadge = maybeShowBadge;
         mUserManagerState = userManagerState;
         mConfigStore = configStore;
-        if (isUseMaterial3FlagEnabled()) {
-            mThumbnailStrokeWidth =
-                    context.getResources()
-                            .getDimensionPixelSize(getRes(R.dimen.thumbnail_border_width));
-        } else {
-            mThumbnailStrokeWidth = 0;
-        }
     }
 
     /**
@@ -255,10 +246,6 @@ public class IconHelper {
             setMimeIcon(iconMime, mimeIcon);
             hideImageView(iconThumb);
         }
-        if (isUseMaterial3FlagEnabled()) {
-            ((ShapeableImageView) iconThumb)
-                    .setStrokeWidth(loadedThumbnail ? mThumbnailStrokeWidth : 0);
-        }
     }
 
     private boolean loadThumbnail(Uri uri, UserId userId, String docAuthority, long docLastModified,
@@ -268,10 +255,6 @@ public class IconHelper {
         try {
             final Bitmap cachedThumbnail = result.getThumbnail();
             iconThumb.setImageBitmap(cachedThumbnail);
-            if (isUseMaterial3FlagEnabled()) {
-                ((ShapeableImageView) iconThumb)
-                        .setStrokeWidth(cachedThumbnail != null ? mThumbnailStrokeWidth : 0);
-            }
 
             boolean stale = (docLastModified > result.getLastModified());
             if (VERBOSE) {
@@ -290,10 +273,6 @@ public class IconHelper {
                             if (bitmap != null) {
                                 iconThumb.setImageBitmap(bitmap);
                                 animator.accept(iconMime, iconThumb);
-                            }
-                            if (isUseMaterial3FlagEnabled()) {
-                                ((ShapeableImageView) iconThumb)
-                                        .setStrokeWidth(bitmap != null ? mThumbnailStrokeWidth : 0);
                             }
                         }, true /* addToCache */);
 
