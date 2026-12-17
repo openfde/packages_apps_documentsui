@@ -1046,7 +1046,7 @@ public class RootsFragment extends Fragment {
     }
 
     public void onCurrentRootChanged() {
-        if (!mListHandler.isAdapterInitialized()) {
+        if (mListHandler == null || !mListHandler.isAdapterInitialized()) {
             return;
         }
 
