@@ -1,0 +1,11 @@
+# Gradle / AGP build outputs
+.gradle/
+build/
+**/build/
+
+# Machine-specific SDK location (absolute path, never commit)
+local.properties
+
+# IDE
+.idea/
+*.iml

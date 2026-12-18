@@ -1,0 +1,324 @@
+// Gradle build for the AOSP DocumentsUI app.
+//
+// This build coexists with the AOSP Soong build (Android.bp files are untouched).
+// It compiles the *same* sources/res/manifest that Soong uses, but standalone:
+//   - framework (hidden) APIs come from an "android-hidden-api.jar" that replaces
+//     the android.jar of the compile SDK platform (see gradle/README and
+//     gradle/setup-sdk.sh).
+//   - every AOSP-pinned dependency is vendored under libs/
+//     (libs/maven in-repo maven repo, libs/thirdparty, libs/framework).
+//
+// AGP 9 uses built-in Kotlin support: the org.jetbrains.kotlin.android plugin is
+// intentionally NOT applied here (it is incompatible with AGP 9).
+import org.gradle.api.DefaultTask
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+
+plugins {
+    id 'com.android.application'
+}
+
+// ----------------------------------------------------------------------
+// AGP does not allow duplicate resource names across res dirs, so this task
+// builds a single flat, merged res tree used as the only main res dir.
+// ----------------------------------------------------------------------
+def material3FlagDir = 'res/flag(com.android.documentsui.flags.use_material3)'
+
+abstract class MergeAconfigResources extends DefaultTask {
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void merge() {
+        def dest = outputDir.get().asFile
+        project.delete(dest)
+        // 1) the whole res/ tree except the conditional "flag(...)" dirs
+        project.copy {
+            from 'res'
+            into dest
+            exclude { it.isDirectory() && it.name.startsWith('flag(') }
+        }
+        // 2) overlay the material3 flag-on tree on top
+        project.copy {
+            from project.file('res/flag(com.android.documentsui.flags.use_material3)')
+            into dest
+        }
+    }
+}
+
+tasks.register('mergeFlagResources', MergeAconfigResources)
+
+// ----------------------------------------------------------------------
+// AGP 9 forbids controlling SDK versions via <uses-sdk> in the application
+// manifest (minSdk/targetSdk come from defaultConfig below). The AOSP
+// AndroidManifest.xml must stay untouched for the Soong build, so we strip
+// that single tag into a generated copy that only the Gradle build consumes.
+// ----------------------------------------------------------------------
+abstract class StripUsesSdk extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getManifestIn()
+
+    @OutputFile
+    abstract RegularFileProperty getManifestOut()
+
+    @TaskAction
+    void strip() {
+        def text = manifestIn.get().asFile.text
+        text = text.replaceAll(/(?s)\s*<uses-sdk\b[^>]*\/\s*>/, '')
+        manifestOut.get().asFile.text = text
+    }
+}
+
+def strippedManifest = tasks.register('stripUsesSdkManifest', StripUsesSdk) {
+    manifestIn = file('AndroidManifest.xml')
+    manifestOut = layout.buildDirectory.file('generated/manifest/stripped/AndroidManifest.xml')
+}
+
+android {
+    namespace 'com.android.documentsui'
+    // The tree and its Soong build target API 36, which is exactly the platform
+    // supplied by the local SDK (hidden-API android.jar from the system stubs).
+    // The AOSP-pinned androidx prebuilts declare minCompileSdk 37 in their AAR
+    // metadata; that check is disabled (android.experimental.disableCompileSdkChecks)
+    // because Soong already compiles this app against them at API 36.
+    compileSdk 36
+    buildToolsVersion '36.1.0'
+
+    // AGP 9 built-in Kotlin: enables compilation of the .kt files in the
+    // source set without applying the (AGP-9-incompatible) kotlin-android
+    // plugin.
+    enableKotlin = true
+
+    defaultConfig {
+        applicationId 'com.android.documentsui'
+        minSdk 30
+        targetSdk 33
+        versionCode 1
+        versionName '17'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        // AIDL: the two .aidl files (IDocAidlInterface, IDataChangedCallback)
+        // live in the shared src/ tree and must be compiled to stubs by AGP.
+        aidl true
+    }
+
+    sourceSets {
+        main {
+            // Same inputs as the Soong `android_library`/`android_app` modules.
+            // Only the Gradle build consumes the stripped copy (AGP 9 disallows
+            // <uses-sdk> here); AndroidManifest.xml itself is never modified.
+            manifest.srcFile strippedManifest.flatMap { it.manifestOut }
+            java.srcDirs = ['src']
+            assets.srcDirs = ['assets']
+            // res is registered from the :mergeFlagResources output via
+            // androidComponents.onVariants() below, so the conditional aconfig
+            // "flag(...)" directories are resolved exactly like Soong does.
+            res.srcDirs = []
+        }
+    }
+
+    aaptOptions {
+        additionalParameters '--auto-add-overlay'
+        // .manifest/<activity> aconfig flag attributes reference the app's
+        // aconfig flags (see flags.aconfig). AAPT2 needs their build-time
+        // values (the same ones Soong bakes into docsui-flags-aconfig):
+        // pass them via --feature-flags. The spec file is copied from Soong's
+        // generated aconfig-flags.txt so the two builds agree on every value.
+        def ff = file('gradle/docsui-feature-flags.txt').readLines()
+                .collect { it.trim() }.findAll { !it.isEmpty() }
+        additionalParameters '--feature-flags', ff.join(',')
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                    'META-INF/DEPENDENCIES',
+                    'META-INF/LICENSE*',
+                    'META-INF/NOTICE*',
+                    'META-INF/AL2.0',
+                    'META-INF/LGPL2.1',
+                    'META-INF/*.kotlin_module',
+                    'META-INF/*.properties',
+                    'META-INF/services/*',
+            ]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            debuggable true
+            testCoverageEnabled false
+        }
+        release {
+            // No R8: the app is a privileged system app whose keep rules are
+            // maintained by Soong's proguard.flags.
+            minifyEnabled false
+        }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+// Built-in Kotlin uses a dedicated flat source directory that defaults to
+// src/main/kotlin; point it at the (shared) src/ tree that also holds the
+// .java/AIDL sources above.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        // Built-in Kotlin uses a dedicated flat source directory that defaults
+        // to src/main/kotlin; point it at the (shared) src/ tree that also
+        // holds the .java/AIDL sources above.
+        variant.sources.kotlin.addStaticSourceDirectory('src')
+        // Same for AIDL: the two .aidl files live in the shared src/ tree.
+        // (Guard against variants where AGP did not instantiate the AIDL
+        // source-directory collection.)
+        variant.sources.aidl?.addStaticSourceDirectory('src')
+        // Feed the merged aconfig-flagged res tree into the annotation process;
+        // addGeneratedSourceDirectory wires the :mergeFlagResources dependency.
+        variant.sources.res.addGeneratedSourceDirectory(
+                tasks.named('mergeFlagResources')) { task -> task.outputDir }
+    }
+}
+
+// The sourceSet above points `main.manifest` at the stripUsesSdkManifest output;
+// the produced file is a plain path, so declare the ordering dependency
+// explicitly for every application main-manifest processing task.
+tasks.configureEach {
+    if (name.matches(/process.*MainManifest/)) {
+        dependsOn('stripUsesSdkManifest')
+    }
+}
+
+// AGP 9 built-in Kotlin. Keep the JVM target in sync with compileOptions.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        freeCompilerArgs.add('-Xjvm-default=all')
+    }
+}
+
+dependencies {
+    // ------------------------------------------------------------------
+    // Soong-vendored local libraries (already present in libs/).
+    // ------------------------------------------------------------------
+    implementation files('libs/baselib.aar')
+    implementation files('libs/glide.aar')
+    implementation files('libs/eventbus-3.0.0.jar')
+    implementation files('libs/thirdparty/docsui-glide-generated.jar')
+    // Glide's `annotation` types (GlideModule/GlideOption/...). The Soong
+    // (pre-generated) GlideApp etc. are vendored instead of running KAPT.
+    implementation files('libs/thirdparty/glide-annotation.jar')
+
+    // ------------------------------------------------------------------
+    // Framework / AOSP-only support classes. These are compileOnly: they
+    // are never packaged into the APK (the platform provides them at
+    // runtime) and they let the source compile against system APIs that
+    // the normal SDK stubs hide.
+    // android-hidden-api.jar is deliberately NOT listed here: it IS the
+    // compile platform android.jar (see gradle/README).
+    // ------------------------------------------------------------------
+    compileOnly files(
+            'libs/framework/app-compat-annotations.jar',
+            'libs/framework/modules-utils-build_system.jar',
+            'libs/framework/docsui-flags.jar',
+            'libs/framework/android.content.flags.jar',
+            'libs/framework/android.provider.flags.jar',
+            'libs/framework/android.multiuser.flags.jar',
+            'libs/framework/aconfig-annotations.jar',
+            'libs/framework/docsui-statslog.jar',
+    )
+
+    // ------------------------------------------------------------------
+    // AndroidX libraries. Versions mirror exactly what this AOSP tree's
+    // Soong build resolves (prebuilt androidx at those versions). Most resolve
+    // from Google Maven; the ones only published in the AOSP SDK prebuilts are
+    // served from libs/maven (see gradle/vendor-aosp-maven.sh).
+    // ------------------------------------------------------------------
+    implementation 'androidx.annotation:annotation:1.10.0'
+    implementation 'androidx.appcompat:appcompat:1.8.0-alpha01'
+    implementation 'androidx.collection:collection:1.7.0-alpha01'
+    implementation 'androidx.constraintlayout:constraintlayout:2.3.0-alpha01'
+    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.3.0-rc01'
+    implementation 'androidx.core:core:1.20.0-alpha01'
+    implementation 'androidx.core:core-ktx:1.20.0-alpha01'
+    implementation 'androidx.drawerlayout:drawerlayout:1.3.0-alpha01'
+    implementation 'androidx.exifinterface:exifinterface:1.4.0-rc01'
+    implementation 'androidx.fragment:fragment-ktx:1.9.0-alpha01'
+    implementation 'androidx.legacy:legacy-support-core-ui:1.1.0-alpha01'
+    implementation 'androidx.legacy:legacy-support-v13:1.1.0-alpha01'
+    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.11.0-alpha03'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.0-alpha03'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0-alpha03'
+    implementation 'androidx.loader:loader:1.2.0-alpha01'
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0-alpha02'
+    implementation 'androidx.media3:media3-common:1.9.3'
+    implementation 'androidx.media3:media3-exoplayer:1.9.3'
+    implementation 'androidx.media3:media3-ui:1.9.3'
+    implementation 'androidx.recyclerview:recyclerview:1.5.0-alpha01'
+    // Local fork of androidx.recyclerview.selection: the app uses the
+    // ItemDetails.SELECTION_HOTSPOT_* constants that only exist in the Soong
+    // module ./recyclerview_selection (selected via
+    // RELEASE_DOCUMENTSUI_RECYCLERVIEW_SELECTION_LOCAL_FORK).
+    implementation project(':recyclerview_selection')
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0-alpha01'
+    implementation 'androidx.tracing:tracing:2.0.0-alpha04'
+    implementation 'androidx.transition:transition:1.7.0-rc01'
+
+    // ------------------------------------------------------------------
+    // Material + third-party libraries.
+    // ------------------------------------------------------------------
+    implementation 'com.google.android.material:material:1.14.0-alpha99'
+    implementation 'com.google.guava:guava:33.3.1-android'
+    // Commons Compress: AOSP vendors a fork of upstream 1.19 whose
+    // ArchiveOutputStream is non-generic (putArchiveEntry takes an
+    // ArchiveEntry). Upstream 1.27.x made ArchiveOutputStream<E> generic, so
+    // the app's calls stop compiling there. We vendor the exact fork jar that
+    // Soong builds (plus its brotli/xz codecs) so the Gradle and Soong builds
+    // see identical APIs. See gradle/vendor-aosp-maven.sh.
+    implementation files(
+            'libs/thirdparty/commons-compress-aosp.jar',
+            'libs/thirdparty/brotli-java.jar',
+            'libs/thirdparty/xz-java.jar',
+    )
+    implementation 'org.jspecify:jspecify:1.0.0'
+    implementation 'javax.annotation:javax.annotation-api:1.3.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.10'
+}
+
+// ----------------------------------------------------------------------
+// Dependency sourcing (see gradle/README.md for the full picture)
+// ----------------------------------------------------------------------
+// Everything that must match the AOSP tree exactly is already integrated
+// under libs/:
+//   * libs/maven            - in-repo maven repo (settings.gradle points at it)
+//                             of the AOSP-pinned androidx/material/legacy
+//                             artifacts, populated by
+//                             gradle/vendor-aosp-maven.sh.
+//   * libs/thirdparty       - jars built by Soong for this app
+//                             (commons-compress fork + brotli/xz, the generated
+//                             GlideApp classes, the glide annotation stubs).
+//   * libs/                 - baselib/glide/eventbus + libs/framework/*.
+// The handful of stable, universally-published third-party libraries
+// (guava, kotlin-stdlib, kotlinx-coroutines, jspecify, ...) resolve from
+// google()/mavenCentral() exactly as the Soong build resolves them; they are
+// not AOSP tree paths.
+

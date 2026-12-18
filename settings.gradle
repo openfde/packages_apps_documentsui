@@ -1,0 +1,34 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'com.android.application' version '9.2.1'
+        id 'com.android.library' version '9.2.1'
+    }
+}
+
+dependencyResolutionManagement {
+    // Resolve dependencies from the in-repo vendored maven repository
+    // (libs/maven, populated by gradle/vendor-aosp-maven.sh with the exact
+    // AOSP-pinned androidx artifacts that Google Maven does not publish) and
+    // then fall back to Google Maven / Maven Central for everything else.
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        // In-repo vendored artifacts first.
+        maven { url = uri("$rootDir/libs/maven") }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "DocumentsUI"
+
+// The local androidx.recyclerview.selection fork (Soong module of the same
+// name). The Gradle app module depends on this instead of the upstream
+// recyclerview-selection artifact, matching what Android.bp selects when
+// RELEASE_DOCUMENTSUI_RECYCLERVIEW_SELECTION_LOCAL_FORK is enabled.
+include ':recyclerview_selection'
+project(':recyclerview_selection').projectDir = file('recyclerview_selection')
