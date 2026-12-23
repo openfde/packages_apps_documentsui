@@ -375,5 +375,8 @@
     <dimen name="get_info_dialog_corner_radius">8dp</dimen>
 
     <dimen name="left_width">232dp</dimen>
+    <!-- Width of the sidebar toggle button, shown at the top-left corner of the
+         caption bar when the window is too small to keep the sidebar open. -->
+    <dimen name="sidebar_toggle_width">42dp</dimen>
 
 </resources>

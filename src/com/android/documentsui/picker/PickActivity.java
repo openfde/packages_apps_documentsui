@@ -32,6 +32,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.net.Uri;
@@ -103,6 +104,17 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
 
     @VisibleForTesting protected Injector<ActionHandler<PickActivity>> mInjector;
     private SharedInputHandler mSharedInputHandler;
+
+    // When the window is this narrow (or narrower) in dp, the left roots sidebar is collapsed by
+    // default and a toggle button is shown at the top-left corner of the caption bar to open/close
+    // it, giving the file list a usable width.
+    private static final int SIDEBAR_COLLAPSE_THRESHOLD_DP = 900;
+
+    // Whether the left sidebar is currently collapsible given the current window width.
+    private boolean mSidebarCollapsible;
+    // Whether the left sidebar is currently shown. Only meaningful when mSidebarCollapsible is
+    // true; on wide windows the sidebar is always visible.
+    private boolean mSidebarOpen = true;
 
     public PickActivity() {
         super(getRes(R.layout.pick_activity), TAG);
@@ -297,6 +309,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                         mDrawer,
                         this::onSearchKeyboardShortcut);
         setupLayout(intent);
+        setupResponsiveSidebar();
         mInjector.actions.initLocation(intent);
         Metrics.logPickerLaunchedFrom(Shared.getCallingPackageName(this));
     }
@@ -411,6 +424,84 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
         }
     }
 
+    /**
+     * On narrow windows, hides the left roots sidebar by default and shows a toggle button at the
+     * top-left corner of the caption bar so the user can open/close the sidebar manually, keeping
+     * the file list usable. On wide windows the sidebar stays visible the whole time (no toggle).
+     */
+    private void setupResponsiveSidebar() {
+        View navButtons = findViewById(R.id.roots_sidebar_nav_buttons);
+        if (navButtons == null) {
+            // Not the Material3 fixed layout (e.g. the classic DrawerLayout), where the sidebar is
+            // already a drawer toggled via the toolbar hamburger button. Nothing to do here.
+            mSidebarCollapsible = false;
+            return;
+        }
+
+        View toggle = findViewById(R.id.sidebar_toggle);
+        if (toggle != null) {
+            toggle.setOnClickListener(v -> setSidebarOpen(!mSidebarOpen));
+        }
+
+        boolean collapsible = getWindowWidthDp() < SIDEBAR_COLLAPSE_THRESHOLD_DP;
+        if (collapsible != mSidebarCollapsible) {
+            mSidebarCollapsible = collapsible;
+            // Narrow window: start with the sidebar collapsed. Wide window: always keep it
+            // visible since there is plenty of room.
+            mSidebarOpen = !collapsible;
+        }
+        applySidebarState();
+    }
+
+    private int getWindowWidthDp() {
+        return getResources().getConfiguration().screenWidthDp;
+    }
+
+    private void setSidebarOpen(boolean open) {
+        mSidebarOpen = open;
+        applySidebarState();
+    }
+
+    private void applySidebarState() {
+        View containerRoots = findViewById(getRes(R.id.container_roots));
+        View resizeHandle = findViewById(R.id.resize_handle);
+        View sidebarHeaderBg = findViewById(R.id.roots_sidebar_header_bg);
+        View navButtons = findViewById(R.id.roots_sidebar_nav_buttons);
+        View toggle = findViewById(R.id.sidebar_toggle);
+        if (containerRoots == null || navButtons == null) {
+            return;
+        }
+
+        // Show/hide the left sidebar (roots list, resize handle and its caption-bar header).
+        final int visibility = mSidebarOpen ? View.VISIBLE : View.GONE;
+        containerRoots.setVisibility(visibility);
+        if (resizeHandle != null) {
+            resizeHandle.setVisibility(visibility);
+        }
+        if (sidebarHeaderBg != null) {
+            sidebarHeaderBg.setVisibility(visibility);
+        }
+
+        // Align the caption bar content (back/forward, path bar, search) next to the sidebar when
+        // it is shown, or next to the toggle button when the sidebar is hidden.
+        MarginLayoutParams navParams = (MarginLayoutParams) navButtons.getLayoutParams();
+        navParams.setMarginStart(
+                mSidebarOpen
+                        ? getResources().getDimensionPixelSize(getRes(R.dimen.left_width))
+                        : getResources().getDimensionPixelSize(R.dimen.sidebar_toggle_width));
+        navButtons.setLayoutParams(navParams);
+
+        if (toggle != null) {
+            if (mSidebarCollapsible) {
+                toggle.setVisibility(View.VISIBLE);
+                toggle.setContentDescription(
+                        getString(mSidebarOpen ? R.string.drawer_close : R.string.drawer_open));
+            } else {
+                toggle.setVisibility(View.GONE);
+            }
+        }
+    }
+
     @Override
     protected void includeState(State state) {
         final Intent intent = getIntent();
@@ -462,6 +553,15 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
         super.onPostCreate(savedInstanceState);
         mDrawer.update();
         mNavigator.update();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Window size may have changed to cross the small-window threshold; re-evaluate the
+        // visible/collapsed state of the left sidebar. (If the activity is recreated instead,
+        // onCreate() -> setupResponsiveSidebar() handles it.)
+        setupResponsiveSidebar();
     }
 
     @Override

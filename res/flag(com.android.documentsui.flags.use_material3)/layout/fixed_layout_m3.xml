@@ -283,6 +283,23 @@
                     android:touchscreenBlocksFocus="false"
                     android:visibility="gone"/>
 
+                <!-- Sidebar toggle, anchored at the top-left corner of the caption bar.
+                     Hidden by default; shown by PickActivity only when the window is too
+                     small to keep the left roots sidebar always visible, so the user can
+                     open/close the sidebar. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sidebar_toggle"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="@dimen/sidebar_toggle_width"
+                    android:layout_height="@dimen/sidebar_toggle_width"
+                    android:layout_gravity="start|center_vertical"
+                    android:contentDescription="@string/drawer_open"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_hamburger_m3"
+                    app:iconSize="20dp"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
+
             </FrameLayout>
 
 
