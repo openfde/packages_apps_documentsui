@@ -17,7 +17,6 @@ package com.android.documentsui.inspector;
 
 import static com.android.documentsui.util.Material3Config.getRes;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Point;
@@ -28,12 +27,12 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 
 import com.android.documentsui.IconUtils;
 import com.android.documentsui.ProviderExecutor;
 import com.android.documentsui.R;
 import com.android.documentsui.ThumbnailLoader;
-import com.android.documentsui.base.Display;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.inspector.InspectorController.HeaderDisplay;
 
@@ -49,6 +48,7 @@ public final class HeaderView extends RelativeLayout implements HeaderDisplay {
     private final Context mContext;
     private final View mHeader;
     private ImageView mThumbnail;
+    private TextView mFileName;
     private Point mImageDimensions;
 
     public HeaderView(Context context) {
@@ -66,18 +66,23 @@ public final class HeaderView extends RelativeLayout implements HeaderDisplay {
         mContext = context;
         mHeader = inflater.inflate(getRes(R.layout.inspector_header), null);
         mThumbnail = (ImageView) mHeader.findViewById(getRes(R.id.inspector_thumbnail));
+        mFileName = (TextView) mHeader.findViewById(getRes(R.id.inspector_file_name));
 
-        int width = (int) Display.screenWidth((Activity)context);
-        int height =
+        // The properties dialog shows a compact file icon next to the file name, so request a
+        // thumbnail only as large as the icon will be drawn.
+        int size =
                 mContext.getResources()
-                        .getDimensionPixelSize(getRes(R.dimen.inspector_header_height));
-        mImageDimensions = new Point(width, height);
-        addView(mHeader);
+                        .getDimensionPixelSize(getRes(R.dimen.inspector_header_icon_size));
+        mImageDimensions = new Point(size, size);
+        addView(mHeader, new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT,
+                RelativeLayout.LayoutParams.WRAP_CONTENT));
     }
 
     @Override
     public void accept(DocumentInfo info) {
         loadHeaderImage(info);
+        mFileName.setText(info.displayName);
     }
 
     private void loadHeaderImage(DocumentInfo doc) {

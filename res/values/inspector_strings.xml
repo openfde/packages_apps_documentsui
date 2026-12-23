@@ -18,6 +18,9 @@
     <!-- File properties dialog title. This dialog show fine grained details about a file. -->
     <string name="inspector_title">Info</string>
 
+    <!-- Title bar text of the PC-style file properties dialog (InspectorActivity). -->
+    <string name="inspector_dialog_title">Properties</string>
+
     <!-- File properties dialog error shown when information about a file could not be loaded-->
     <string name="inspector_load_error">File info could not be loaded</string>
 

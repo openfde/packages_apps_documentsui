@@ -18,6 +18,7 @@ package com.android.documentsui.files.getinfo
 
 import android.content.Context
 import android.os.Bundle
+import android.provider.DocumentsContract
 import com.android.documentsui.base.Shared
 
 /**
@@ -26,7 +27,13 @@ import com.android.documentsui.base.Shared
  */
 object MetadataUtils {
     suspend fun parseMetadata(context: Context, metadata: Bundle): List<ListItem> = buildList {
-        // TODO(b/458494432): Parse EXIF.
+        // Pixel dimensions for images come from the EXIF metadata bundle. Reuses
+        // VideoUtils.parseDimensions, which reads TAG_IMAGE_WIDTH / TAG_IMAGE_LENGTH and formats
+        // them into a "W x H - megapixels" row.
+        val exif = metadata.getBundle(DocumentsContract.METADATA_EXIF)
+        if (exif != null) {
+            addAll(VideoUtils.parseDimensions(context, exif))
+        }
 
         val video = metadata.getBundle(Shared.METADATA_KEY_VIDEO)
         if (video != null) {

@@ -21,28 +21,41 @@ import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.MenuItem;
-import android.view.View;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import androidx.core.widget.NestedScrollView;
 import androidx.loader.app.LoaderManager;
 
 import com.android.documentsui.R;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.inspector.InspectorController.DataSupplier;
+import com.android.documentsui.util.UnitUtils;
 
+/**
+ * PC 风格的文件属性对话框。
+ *
+ * <p>展示一个文件的全部详细信息（名称、类型、大小、日期、媒体信息、处理该文件的默认应用等），
+ * 它被实现为（而不是全屏页面）一个悬浮、居中的“文件属性”对话框：窗口本身透明并带半透明遮罩
+ * （见 {@code InspectorDialogTheme}），由自身内容绘制带圆角的对话框表面，宽度受限居中显示。
+ */
 public class InspectorActivity extends AppCompatActivity {
 
     private static final String EXTRA_USER_ID = "user_id";
 
+    /** 对话框与屏幕边缘的每侧水平间距 (dp)。 */
+    private static final int HORIZONTAL_INSET_DP = 16;
+
+    /** 对话框内容最大高度占屏幕高度的比例，超出部分由内部滚动区承接。 */
+    private static final float MAX_HEIGHT_RATIO = 0.9f;
+
     private InspectorController mController;
-    private View mView;
-    private Toolbar mToolbar;
+    private ViewGroup mRoot;
 
     /**
      * Returns an intent for inspector activity with a uri and user of the uri.
@@ -58,22 +71,27 @@ public class InspectorActivity extends AppCompatActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // ToDo Create tool to check resource version before applyStyle for the theme
-        // If version code is not match, we should reset overlay package to default,
-        // in case Activity continueusly encounter resource not found exception
+        // NOTE: The window of this activity is transparent and translucent (InspectorDialogTheme).
+        // Do NOT apply an opaque full-screen theme here, or the transparency is lost. We still merge
+        // DocumentsDefaultTheme underneath so the attributes used by the inspector views resolve;
+        // applyStyle with force=false only adds attributes that aren't set yet, and the dialog
+        // theme's transparent window attributes always win.
         getTheme().applyStyle(getRes(R.style.DocumentsDefaultTheme), false);
 
         setContentView(getRes(R.layout.inspector_activity));
 
-        setContainer();
+        mRoot = findViewById(getRes(R.id.inspector_root));
 
-        mToolbar = findViewById(getRes(R.id.toolbar));
-        setSupportActionBar(mToolbar);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        // 让对话框居中、限宽、限高，表现为 PC 桌面风格的属性窗口。
+        customizeWindowSize();
+        constrainScrollHeight();
+
+        findViewById(getRes(R.id.inspector_close_button)).setOnClickListener(v -> finish());
+        findViewById(getRes(R.id.inspector_ok_button)).setOnClickListener(v -> finish());
 
         final DataSupplier loader = new RuntimeDataSupplier(this, LoaderManager.getInstance(this));
 
-        mController = new InspectorController(this, loader, mView,
+        mController = new InspectorController(this, loader, mRoot,
                 getIntent().getStringExtra(Intent.EXTRA_TITLE),
                 getIntent().getBooleanExtra(Shared.EXTRA_SHOW_DEBUG, false));
     }
@@ -95,35 +113,38 @@ public class InspectorActivity extends AppCompatActivity {
         mController.reset();
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                finish();
-                return true;
-        }
-        return super.onOptionsItemSelected(item);
+    /**
+     * 把窗口限制为居中的对话框：重力居中，宽度不超过
+     * {@code R.dimen.inspector_dialog_max_width}，同时保留标准屏幕边距，避免铺满整个屏宽。
+     */
+    private void customizeWindowSize() {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams();
+        params.copyFrom(getWindow().getAttributes());
+        params.gravity = Gravity.CENTER;
+        int horizontalInsetPx = UnitUtils.Companion.dpToPx(this, HORIZONTAL_INSET_DP);
+        int maxWidthPx = getResources().getDimensionPixelSize(getRes(R.dimen.inspector_dialog_max_width));
+        params.width = Math.max(0, Math.min(
+                getResources().getDisplayMetrics().widthPixels - 2 * horizontalInsetPx,
+                maxWidthPx));
+        getWindow().setAttributes(params);
     }
 
-    private void setContainer() {
-        mView = findViewById(getRes(R.id.inspector_root));
-        mView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
-        mView.setOnApplyWindowInsetsListener(
-                (v, insets) -> {
-                    mView.setPadding(
-                            insets.getSystemWindowInsetLeft(),
-                            insets.getSystemWindowInsetTop(),
-                            insets.getSystemWindowInsetRight(),
-                            0);
-
-                    View container = findViewById(getRes(R.id.inspector_container));
-                    container.setPadding(0, 0, 0, insets.getSystemWindowInsetBottom());
-                    return insets;
-                });
-
-        getWindow().setNavigationBarDividerColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarContrastEnforced(true);
+    /**
+     * 当属性内容较高时，把内部滚动区的高度限制在屏幕的 {@link #MAX_HEIGHT_RATIO} 以内，让长内容
+     * （例如非常多的媒体信息）在对话框内部滚动而不是让对话框超出屏幕。
+     */
+    private void constrainScrollHeight() {
+        NestedScrollView scroll = findViewById(getRes(R.id.inspector_scroll));
+        scroll.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            int maxHeightPx =
+                    (int) (getResources().getDisplayMetrics().heightPixels * MAX_HEIGHT_RATIO);
+            if (scroll.getHeight() > maxHeightPx) {
+                ViewGroup.LayoutParams lp = scroll.getLayoutParams();
+                if (lp.height != maxHeightPx) {
+                    lp.height = maxHeightPx;
+                    scroll.setLayoutParams(lp);
+                }
+            }
+        });
     }
 }

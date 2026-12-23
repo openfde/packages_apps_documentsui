@@ -215,7 +215,9 @@
             android:name=".inspector.InspectorActivity"
             android:label="@string/menu_inspect"
             android:icon="@drawable/launcher_icon"
-            android:theme="@style/DocumentsTheme">
+            android:excludeFromRecents="true"
+            android:theme="@style/InspectorDialogTheme"
+            android:configChanges="locale|layoutDirection">
         </activity>
 
         <!-- A standalone dialog-style activity for the "Empty trash" confirmation. It replaces the

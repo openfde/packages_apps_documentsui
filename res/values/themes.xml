@@ -110,4 +110,31 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
+
+    <!-- Theme for InspectorActivity (PC 风格文件属性对话框). 透明 + 半透明窗口，由
+         inspector_activity.xml 自己提供表面与圆角背景，可象一个悬浮的“文件属性”对话框一样
+         居中显示在文件管理器之上。点击对话框外部不会关闭（更符合 PC 桌面属性窗口的习惯，
+         只能通过标题栏的关闭按钮或 Close 按钮退出）。 -->
+    <style name="InspectorDialogTheme" parent="@style/Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.32</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <!-- Theme for InspectorDialogFragment (在 FilesActivity 内弹出的“文件属性”对话框). 普通悬浮
+         Dialog 窗口，背景透明，自身内容 (inspector_activity.xml) 绘制圆角表面与遮罩，点外部不
+         关闭。不使用 windowIsTranslucent（Dialog 窗口本身就是独立悬浮窗口，只需透明背景即可让
+         圆角外的被遮罩 Activity 透出）。 -->
+    <style name="InspectorDialogFragmentTheme" parent="@style/Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.32</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
 </resources>

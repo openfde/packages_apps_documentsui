@@ -148,6 +148,40 @@ public final class InspectorController {
         }
     }
 
+    /**
+     * Convenience constructor for hosting the inspector inside a dialog (or any {@link Context}
+     * that isn't necessarily an {@link Activity}).
+     *
+     * @param context context used to resolve the package manager and providers cache.
+     * @param loader  supplier of document data.
+     * @param layout  root of the inspector layout (must contain the {@code inspector_*} ids).
+     * @param title   optional title override (e.g. a folder root's display name).
+     * @param showDebug whether the debug section should be visible.
+     * @param errorRunnable run when the document information could not be loaded.
+     */
+    public InspectorController(Context context, DataSupplier loader, View layout,
+            String title, boolean showDebug, Runnable errorRunnable) {
+        this(
+                context,
+                loader,
+                context.getPackageManager(),
+                DocumentsApplication.getProvidersCache(context),
+                (HeaderView) layout.findViewById(getRes(R.id.inspector_header_view)),
+                (DetailsView) layout.findViewById(getRes(R.id.inspector_details_view)),
+                (MediaView) layout.findViewById(getRes(R.id.inspector_media_view)),
+                (ActionDisplay) layout.findViewById(getRes(R.id.inspector_show_in_provider_view)),
+                (ActionDisplay) layout.findViewById(getRes(R.id.inspector_app_defaults_view)),
+                (DebugView) layout.findViewById(getRes(R.id.inspector_debug_view)),
+                title,
+                showDebug,
+                errorRunnable);
+
+        if (showDebug) {
+            DebugView view = (DebugView) layout.findViewById(getRes(R.id.inspector_debug_view));
+            view.init(ProviderExecutor::forAuthority);
+        }
+    }
+
     public void reset() {
         mLoader.reset();
     }

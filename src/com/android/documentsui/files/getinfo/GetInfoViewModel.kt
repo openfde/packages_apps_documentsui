@@ -156,6 +156,10 @@ class GetInfoViewModel(
     ): List<ListItem> {
         val context = getApplication<Application>()
 
+        // Working copy of the metadata rows. Rows that are surfaced in the general section below
+        // (image resolution / video duration) are removed from this copy so they aren't shown twice.
+        val metadataItemsToKeep = metadataItems.toMutableList()
+
         return buildList {
             // Add the "General info" header.
             add(createHeader(context, R.string.peek_metadata_general_info_title))
@@ -184,6 +188,26 @@ class GetInfoViewModel(
                 )
             }
 
+            // PC file-properties style: right below the size row, surface the resolution for images
+            // and the duration for videos in the "General info" section. The rows are moved (not
+            // copied) out of the metadata section below via metadataItemsToKeep.
+            val extraMetadataLabel =
+                when {
+                    doc.mimeType?.startsWith("image/") == true -> R.string.metadata_dimensions
+                    doc.mimeType?.startsWith("video/") == true -> R.string.metadata_duration
+                    else -> null
+                }
+            if (extraMetadataLabel != null) {
+                metadataItems
+                    .firstOrNull {
+                        it is ListItem.Info && it.label == context.getString(extraMetadataLabel)
+                    }
+                    ?.let { info ->
+                        add(info)
+                        metadataItemsToKeep.remove(info)
+                    }
+            }
+
             // If the last modified date is known, format and display it.
             if (doc.lastModified > 0) {
                 add(
@@ -210,9 +234,9 @@ class GetInfoViewModel(
             addAll(dirCountItems)
 
             // Add Metadata info (EXIF, Audio, Video).
-            if (metadataItems.isNotEmpty()) {
+            if (metadataItemsToKeep.isNotEmpty()) {
                 add(createHeader(context, R.string.inspector_metadata_section))
-                addAll(metadataItems)
+                addAll(metadataItemsToKeep)
             }
 
             // Add synchronous debug info.
