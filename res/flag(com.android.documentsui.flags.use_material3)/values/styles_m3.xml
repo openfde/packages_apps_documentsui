@@ -173,6 +173,19 @@
         <item name="dialogPreferredPadding">@dimen/dialog_content_padding_horizontal</item>
     </style>
 
+    <!-- Overlay that makes the "Get info" dialog corners small (8dp) instead of the large
+         Material3Expressive default, matching a compact PC-style properties window. -->
+    <style name="GetInfoDialogShapeAppearanceOverlay" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/get_info_dialog_corner_radius</item>
+    </style>
+
+    <!-- Theme for GetInfoDialogFragment: inherits the app's M3 alert dialog styling and only
+         overrides the surface corner radius. Passed to MaterialAlertDialogBuilder. -->
+    <style name="GetInfoDialogTheme" parent="@style/MaterialAlertDialogThemeM3">
+        <item name="shapeAppearanceOverlay">@style/GetInfoDialogShapeAppearanceOverlay</item>
+    </style>
+
     <style name="SearchChipItemStyle" parent="@style/Widget.Material3.Chip.Filter">
         <item name="android:textAppearance">@style/SearchChipTextM3</item>
         <item name="chipBackgroundColor">@color/search_chip_background_color_m3</item>

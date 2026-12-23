@@ -41,9 +41,6 @@
     <group
         android:id="@+id/menu_modifier_group">
         <item
-            android:id="@+id/dir_menu_inspect"
-            android:title="@string/menu_inspect" />
-        <item
             android:id="@+id/dir_menu_rename"
             android:title="@string/menu_rename" />
         <item
@@ -60,5 +57,12 @@
         <item
             android:id="@+id/dir_menu_compress"
             android:title="@string/menu_compress" />
+    </group>
+
+    <group
+        android:id="@+id/menu_extras_group">
+        <item
+            android:id="@+id/dir_menu_inspect"
+            android:title="@string/menu_inspect" />
     </group>
 </menu>

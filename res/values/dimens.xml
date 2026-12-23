@@ -90,6 +90,11 @@
 
     <dimen name="inspector_header_height">280dp</dimen>
 
+    <!-- PC 风格文件属性对话框 (InspectorActivity) 的尺寸 -->
+    <dimen name="inspector_dialog_max_width">680dp</dimen>
+    <dimen name="inspector_dialog_radius">12dp</dimen>
+    <dimen name="inspector_header_icon_size">56dp</dimen>
+
     <dimen name="root_info_header_height">60dp</dimen>
     <dimen name="root_info_header_horizontal_padding">24dp</dimen>
 

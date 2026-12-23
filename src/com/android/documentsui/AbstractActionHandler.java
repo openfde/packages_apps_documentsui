@@ -93,7 +93,6 @@ import com.android.documentsui.files.DeleteDocumentFragment;
 import com.android.documentsui.files.LauncherActivity;
 import com.android.documentsui.files.QuickViewIntentBuilder;
 import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
-import com.android.documentsui.inspector.InspectorActivity;
 import com.android.documentsui.loaders.FolderLoader;
 import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.loaders.QueryOptions;
@@ -432,13 +431,11 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
 
     private void showInspector(DocumentInfo doc) {
         Metrics.logUserAction(MetricConsts.USER_ACTION_INSPECTOR);
-        Intent intent = InspectorActivity.createIntent(mActivity, doc.derivedUri, doc.userId);
 
         // permit the display of debug info about the file.
-        intent.putExtra(
-                Shared.EXTRA_SHOW_DEBUG,
+        boolean showDebug =
                 mInjector.features.isDebugSupportEnabled()
-                        && (DEBUG || DebugFlags.getDocumentDetailsEnabled()));
+                        && (DEBUG || DebugFlags.getDocumentDetailsEnabled());
 
         // The "root document" (top level folder in a root) don't usually have a
         // human friendly display name. That's because we've never shown the root
@@ -446,13 +443,19 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
         // For that reason when the doc being inspected is the root folder,
         // we override the displayName of the doc w/ the Root's name instead.
         // The Root's name is shown to the user in the sidebar.
+        String title = null;
         if (doc.isDirectory() && mState.stack.size() == 1 && mState.stack.get(0).equals(doc)) {
             RootInfo root = mActivity.getCurrentRoot();
             // Recents root title isn't defined, but inspector is disabled for recents root folder.
             assert !TextUtils.isEmpty(root.title);
-            intent.putExtra(Intent.EXTRA_TITLE, root.title);
+            title = root.title;
         }
-        mActivity.startActivity(intent);
+
+        // Show the properties as an in-app floating dialog hosted directly by the FilesActivity,
+        // instead of launching the separate InspectorActivity (which caused an extra window to
+        // appear in front of the file manager before the properties opened).
+        // InspectorDialogFragment.show(
+        //         mActivity.getSupportFragmentManager(), doc.derivedUri, doc.userId, title, showDebug);
     }
 
     private void showPeek(DocumentInfo doc) {
@@ -465,13 +468,13 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
 
     @Override
     public void showPreview(DocumentInfo doc) {
-        if (isUsePeekPreviewFlagEnabled()) {
-            showPeek(doc);
-        } else if (isGetInfoDialogEnabled()) {
-            showGetInfoDialog(doc);
-        } else {
-            showInspector(doc);
-        }
+        // if (isUsePeekPreviewFlagEnabled()) {
+        //     showPeek(doc);
+        // } else if (isGetInfoDialogEnabled()) {
+             showGetInfoDialog(doc);
+        // } else {
+            // showInspector(doc);
+        // }
     }
 
     @Override

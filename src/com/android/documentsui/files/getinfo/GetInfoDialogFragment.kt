@@ -83,14 +83,21 @@ class GetInfoDialogFragment : DocumentsUIDialogFragment() {
 
     /** Creates the dialog UI. */
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val builder = MaterialAlertDialogBuilder(requireContext())
+        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.GetInfoDialogTheme)
         val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.get_info_m3, null)
+
+        // Title rendered inline in the custom header (the default Material title panel is unused).
+        dialogView
+            .findViewById<TextView>(R.id.header_text)
+            .setText(Material3Config.getRes(R.string.peek_metadata_header_title))
+
+        // The positive/OK button is replaced by a close button in the top-right corner of the
+        // dialog header.
+        dialogView.findViewById<View>(R.id.close_button).setOnClickListener { dismiss() }
 
         return builder
             .apply {
-                setTitle(Material3Config.getRes(R.string.peek_metadata_header_title))
                 setView(dialogView)
-                setPositiveButton(android.R.string.ok, null)
             }
             .create()
     }

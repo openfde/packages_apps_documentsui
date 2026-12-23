@@ -371,6 +371,9 @@
     <integer name="dialog_width_percentage">100</integer>
     <dimen name="dialog_max_width">512dp</dimen>
 
+    <!-- Corner radius for the "Get info" (GetInfoDialogFragment) properties dialog surface. -->
+    <dimen name="get_info_dialog_corner_radius">8dp</dimen>
+
     <dimen name="left_width">232dp</dimen>
 
 </resources>
