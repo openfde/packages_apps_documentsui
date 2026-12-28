@@ -114,6 +114,7 @@
                         android:id="@+id/breadcrumb_view_v2"
                         android:focusable="false"
                         android:layout_width="match_parent"
+                        android:visibility="gone" 
                         android:layout_height="wrap_content"
                         android:background="?attr/colorSurfaceBright"
                         android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />

@@ -15,12 +15,13 @@
 -->
 
 <resources>
-    <!-- Indicates if search view is taking the whole toolbar space -->
-    <bool name="full_bar_search_view_m3">true</bool>
+    <!-- Indicates if search view is taking the whole toolbar space. Always false so that the
+         docked (wide-screen style) search bar is used regardless of window size. -->
+    <bool name="full_bar_search_view_m3">false</bool>
 
-    <string name="scrolling_behavior_m3" translatable="false">com.android.documentsui.ui.SearchBarScrollingViewBehavior</string>
+    <string name="scrolling_behavior_m3" translatable="false">@string/appbar_scrolling_view_behavior</string>
 
-    <!-- Dictates whether we show a search icon or a docked search bar in the toolbar. It's false
-     on small screens to show the icon and true on larger screens to show the docked search. -->
-    <bool name="show_docked_search_m3">false</bool>
+    <!-- Dictates whether we show a search icon or a docked search bar in the toolbar. True for all
+         window sizes so that shrinking the window keeps the same docked search bar. -->
+    <bool name="show_docked_search_m3">true</bool>
 </resources>

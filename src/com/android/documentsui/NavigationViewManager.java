@@ -170,7 +170,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
                     }
                 });
         mSearchBarView = activity.findViewById(getRes(R.id.searchbar_title));
-        mSearchBarView.setVisibility(VISIBLE);
+        mSearchBarView.setVisibility(GONE);
         mCollapsingBarLayout = activity.findViewById(getRes(R.id.collapsing_toolbar));
         mDefaultActionBarBackground = mToolbar.getBackground();
         mDefaultOutlineProvider = mToolbar.getOutlineProvider();
@@ -362,6 +362,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
         boolean showDockedSearch = mActivity.isSearchDocked();
         if (mEnv.isSearchExpanded() && !(isUseMaterial3FlagEnabled() && showDockedSearch)) {
             mToolbar.setTitle(null);
+            mSearchBarView.setVisibility(GONE);
             mBreadcrumbController.setNavBreadcrumbVisible(false);
             return;
         }
