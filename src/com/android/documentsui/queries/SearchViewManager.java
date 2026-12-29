@@ -227,6 +227,23 @@ public class SearchViewManager implements
         return queryArgs;
     }
 
+    public Bundle buildQueryArgs(String documentId) {
+        final Bundle queryArgs =
+                hasDropdownOptions()
+                        ? mSearchOptionsController.getOptionsQueryArgs()
+                        : mChipViewManager.getCheckedChipQueryArgs();
+        if (!TextUtils.isEmpty(mCurrentSearch)) {
+            queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, mCurrentSearch);
+        } else if (isExpanded() && isSearching()) {
+            // The existence of the DocumentsContract.QUERY_ARG_DISPLAY_NAME constant is used to
+            // determine if this is a text search (as opposed to simply filtering from within a
+            // non-searching view), so ensure the argument exists when searching.
+            queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, "");
+        }
+        queryArgs.putString("documentId",documentId);
+        return queryArgs;
+    }
+
     /**
      * Initialize the search chips base on the acceptMimeTypes.
      *

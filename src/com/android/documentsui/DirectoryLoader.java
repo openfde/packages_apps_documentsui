@@ -74,6 +74,9 @@ public class DirectoryLoader extends AsyncTaskLoader<DirectoryResult> {
     private final Bundle mQueryArgs;
     private final boolean mPhotoPicking;
 
+    private static final String HOME_URI = "content://com.android.externalstorage.documents/root/primary/search?query=&manage=true";
+
+
     @Nullable
     private DocumentInfo mDoc;
     private CancellationSignal mSignal;
@@ -259,22 +262,28 @@ public class DirectoryLoader extends AsyncTaskLoader<DirectoryResult> {
             try (ContentProviderClient userClient =
                          DocumentsApplication.acquireUnstableProviderOrThrow(
                                  userId.getContentResolver(getContext()), authority)) {
-                String strUrl =  "content://com.android.providers.media.documents/document/primary";
-                Uri decodedUri = Uri.parse(Uri.decode(strUrl));
-                Log.d(TAG,"mUri  "+mUri + ",authority "+authority);
-                Cursor c = userClient.query(mUri, /* projection= */null, queryArgs, mSignal);
-                if (c != null) {
-                    cursors.add(
-                            new RootCursorWrapper(
-                                    userId,
-                                    mUri.getAuthority(),
-                                    mRoot.rootId,
-                                    mRoot.hasLimitedFunctionalityWhenOffline(),
-                                    /* cursor= */ c,
-                                    /* maxCount= */ -1));
+                String strUrl =  mUri.toString();
+                if(strUrl.contains("search?") && !strUrl.contains("fusionvolume") && !strUrl.contains("linux.user")){
+                    strUrl = HOME_URI;
+                    Uri decodedUri = Uri.parse(Uri.decode(strUrl));
+                    Cursor c = userClient.query(decodedUri, /* projection= */null, queryArgs, mSignal);
+                    if (c != null) {
+                        cursors.add(new RootCursorWrapper(userId, decodedUri.getAuthority(), mRoot.rootId, mRoot.hasLimitedFunctionalityWhenOffline(),
+                                c, /* maxCount= */-1));
+                    }
+                }else{
+                    long time1 = System.currentTimeMillis();
+                    Log.d(TAG, "Model update: accept queryChildDocuments "+ " ,time1 : "+time1 );
+                    Cursor c = userClient.query(mUri, /* projection= */null, queryArgs, mSignal);
+                    long time2 = System.currentTimeMillis();
+                    Log.d(TAG, "Model update: accept queryChildDocuments "+ " ,time2 : "+time2 + " , time  "+(time2 - time1));
+                    if (c != null) {
+                        cursors.add(new RootCursorWrapper(userId, mUri.getAuthority(), mRoot.rootId, mRoot.hasLimitedFunctionalityWhenOffline(),
+                                c, /* maxCount= */-1));
+                    }
                 }
             } catch (RemoteException e) {
-                if (DEBUG) Log.d(TAG, "Failed to query for user " + userId, e);
+                Log.d(TAG, "Failed to query for user " + userId, e);
                 // Searching on other profile may not succeed because profile may be in quiet mode.
                 if (UserId.CURRENT_USER.equals(userId)) {
                     throw e;
