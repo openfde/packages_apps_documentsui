@@ -1018,12 +1018,31 @@ public class FileUtils {
 
     public static String getLinuxHomeDir() {
         try {
-            // String propertyValue = SystemProperties.get("waydroid.host_data_path");
-            String propertyValue = SystemProperties.get("openfde.host_data_path");
-            int len = findNthSlashIndex(propertyValue, 3);
-            String subPath = propertyValue.substring(0, len);
-            Log.i("bella", "propertyValue " + propertyValue + ",subPath " + subPath);
-            return subPath;
+            String uuid = getLinuxUUID();
+            if (uuid != null && !uuid.isEmpty()) {
+                File homeRoot = new File("/volumes/" + uuid + "/home");
+                File[] entries = homeRoot.listFiles();
+                if (entries != null) {
+                    for (File entry : entries) {
+                        if (entry.isDirectory()) {
+                            return "/home/" + entry.getName();
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        try {
+            String propertyValue = SystemProperties.get("vendor.sys.user_home");
+            if (propertyValue != null && !propertyValue.isEmpty()) {
+                int len = findNthSlashIndex(propertyValue, 3);
+                if (len > 0) {
+                    String subPath = propertyValue.substring(0, len);
+                    Log.i("bella", "propertyValue " + propertyValue + ",subPath " + subPath);
+                    return subPath;
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
