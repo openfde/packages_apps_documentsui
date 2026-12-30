@@ -273,7 +273,7 @@ public class DirectoryLoader extends AsyncTaskLoader<DirectoryResult> {
                     }
                 }else{
                     long time1 = System.currentTimeMillis();
-                    Log.d(TAG, "Model update: accept queryChildDocuments "+ " ,time1 : "+time1 );
+                    Log.d(TAG, "bella_doc Model update: accept queryChildDocuments "+ " ,time1 : "+time1 );
                     Cursor c = userClient.query(mUri, /* projection= */null, queryArgs, mSignal);
                     long time2 = System.currentTimeMillis();
                     Log.d(TAG, "Model update: accept queryChildDocuments "+ " ,time2 : "+time2 + " , time  "+(time2 - time1));

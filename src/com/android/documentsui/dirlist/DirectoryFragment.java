@@ -2276,12 +2276,16 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
             updateLayout(mState.derivedMode);
 
-            // Update the selection to remove any disappeared IDs.
+            // Update the selection to remove any disappeared IDs. Only run this when there is an
+            // active selection: building a HashSet of every stable ID is O(N) work on the UI
+            // thread that we can skip entirely for the common (non-multi-select) case.
             List<String> disappearedIds = new ArrayList<>();
-            Set<String> modelIds = new HashSet<>(mAdapter.getStableIds());
-            for (String key : mSelectionMgr.getSelection()) {
-                if (!modelIds.contains(key)) {
-                    disappearedIds.add(key);
+            if (mSelectionMgr.hasSelection()) {
+                Set<String> modelIds = new HashSet<>(mAdapter.getStableIds());
+                for (String key : mSelectionMgr.getSelection()) {
+                    if (!modelIds.contains(key)) {
+                        disappearedIds.add(key);
+                    }
                 }
             }
             // setItemsSelected will notify the observers so they can react to the selection change

@@ -66,6 +66,12 @@ public class Model {
 
     /** Maps Model ID to cursor positions, for looking up items by Model ID. */
     private final Map<String, Integer> mPositions = new HashMap<>();
+    /**
+     * Whether {@link #mPositions} is out of date. The map is only built lazily on the first
+     * lookup instead of being filled on the UI thread during {@link #update(DirectoryResult)},
+     * which matters when a directory holds tens of thousands of documents.
+     */
+    private boolean mPositionsDirty;
     private final Set<String> mFileNames = new HashSet<>();
     private final Set<String> mSyncInProgressModelIds = new HashSet<>();
 
@@ -119,6 +125,7 @@ public class Model {
     /** Updates the summaries in the model. Delegates to ModelSummariesUpdate. */
     public void updateSummaries(Map<String, String> summaries) {
         // Pass the mPositions map to the updateSummaries method.
+        ensurePositions();
         mSummariesUpdate.updateSummaries(summaries, mPositions);
     }
 
@@ -132,6 +139,7 @@ public class Model {
         mCursorCount = 0;
         mIds = new String[0];
         mPositions.clear();
+        mPositionsDirty = true;
         info = null;
         error = null;
         doc = null;
@@ -166,11 +174,10 @@ public class Model {
         }
         mIds = remaining.toArray(new String[0]);
         mCursorCount = mIds.length;
-        // Keep the remaining ids mapped to their original cursor positions: the underlying cursor
-        // is not reloaded, so binding an item at a compacted position would point at the wrong row.
-        for (String id : idsToRemove) {
-            mPositions.remove(id);
-        }
+        // Keep the remaining ids mapped to their (compacted) positions: the underlying cursor is
+        // not reloaded, so binding an item at a compacted position would point at the wrong row.
+        // The map is rebuilt lazily on the next lookup.
+        mPositionsDirty = true;
     }
 
     @VisibleForTesting
@@ -196,11 +203,10 @@ public class Model {
             mFileNames.clear();
             mFileNames.addAll(result.getFileNames());
 
-            // Populate the positions.
-            mPositions.clear();
-            for (int i = 0; i < mCursorCount; ++i) {
-                mPositions.put(mIds[i], i);
-            }
+            // Defer building the model-ID -> cursor-position map until it is actually needed (the
+            // first bind/selection lookup) instead of doing an O(N) hash-fill on the UI thread
+            // during the load itself. See ensurePositions().
+            mPositionsDirty = true;
         }
 
         if (isSyncStateEnabled()) {
@@ -221,6 +227,22 @@ public class Model {
         }
 
         notifyUpdateListeners();
+    }
+
+    /**
+     * Lazily rebuilds the model-ID -> cursor-position map on first use, so that
+     * {@link #update(DirectoryResult)} does not perform an O(N) HashMap fill on the UI thread when
+     * loading large directories. The map mirrors {@link #mIds}, which is already in display order.
+     */
+    private void ensurePositions() {
+        if (!mPositionsDirty) {
+            return;
+        }
+        mPositions.clear();
+        for (int i = 0; i < mIds.length; ++i) {
+            mPositions.put(mIds[i], i);
+        }
+        mPositionsDirty = false;
     }
 
     public Set<String> getSyncInProgressModelIds() {
@@ -259,6 +281,7 @@ public class Model {
     }
 
     public @Nullable Cursor getItem(String modelId) {
+        ensurePositions();
         Integer pos = mPositions.get(modelId);
         if (pos == null) {
             if (DEBUG) {

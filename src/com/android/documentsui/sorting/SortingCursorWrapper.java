@@ -22,14 +22,15 @@ import static com.android.documentsui.base.DocumentInfo.getCursorString;
 import android.database.AbstractCursor;
 import android.database.ContentObserver;
 import android.database.Cursor;
+import android.icu.text.CollationKey;
+import android.icu.text.RuleBasedCollator;
 import android.os.Bundle;
 import android.provider.DocumentsContract.Document;
 
 import com.android.documentsui.base.Lookup;
 import com.android.documentsui.base.Shared;
 
-import java.util.Arrays;
-import java.util.Comparator;
+import java.util.HashMap;
 
 /**
  * Cursor wrapper that presents a sorted view of the underlying cursor. Handles
@@ -49,10 +50,19 @@ class SortingCursorWrapper extends AbstractCursor {
         final String[] ids = new String[count];
 
         final int id = dimension.getId();
-        boolean stringy = (id == SortModel.SORT_DIMENSION_ID_TITLE)
+        final boolean stringy = (id == SortModel.SORT_DIMENSION_ID_TITLE)
                 || (id == SortModel.SORT_DIMENSION_ID_FILE_TYPE);
-        final String[] stringValues = stringy ? new String[count] : null;
+        // Precompute a CollationKey per row so the sort only pays for the (expensive) locale
+        // collation once per item instead of once per pairwise comparison. CollationKey.compareTo
+        // is a cheap byte-wise comparison and produces exactly the same order as invoking
+        // Shared.compareToIgnoreCaseNullable() inside the comparator.
+        final CollationKey[] sortKeys = stringy ? new CollationKey[count] : null;
         final long[] longValues = !stringy ? new long[count] : null;
+        // Cache the user-facing file type per mime type; fileTypeLookup may hit a system service
+        // (e.g. getTypeInfo), so don't call it for every row when many files share a mime.
+        final HashMap<String, String> fileTypeCache =
+                id == SortModel.SORT_DIMENSION_ID_FILE_TYPE ? new HashMap<>() : null;
+        final RuleBasedCollator collator = Shared.getDirectorySortCollator();
 
         cursor.moveToPosition(-1);
         int lastIndex = 0;
@@ -65,60 +75,112 @@ class SortingCursorWrapper extends AbstractCursor {
             if (id == SortModel.SORT_DIMENSION_ID_TITLE) {
                 final String displayName = getCursorString(
                         mCursor, Document.COLUMN_DISPLAY_NAME);
-                stringValues[i] = displayName;
+                // Mirror Shared.compareToIgnoreCaseNullable()'s null/empty handling, where an
+                // empty string sorts before everything else.
+                sortKeys[i] = collator.getCollationKey(displayName != null ? displayName : "");
             } else if (id == SortModel.SORT_DIMENSION_ID_FILE_TYPE) {
-                stringValues[i] = fileTypeLookup.lookup(mimeType);
+                String fileType = fileTypeCache.get(mimeType);
+                if (fileType == null && !fileTypeCache.containsKey(mimeType)) {
+                    fileType = fileTypeLookup.lookup(mimeType);
+                    fileTypeCache.put(mimeType, fileType);
+                }
+                sortKeys[i] = collator.getCollationKey(fileType != null ? fileType : "");
             } else if (id == SortModel.SORT_DIMENSION_ID_DATE) {
                 longValues[i] = getLastModified(mCursor);
             } else if (id == SortModel.SORT_DIMENSION_ID_SIZE) {
                 longValues[i] = getCursorLong(mCursor, Document.COLUMN_SIZE);
             }
         }
-        int size = lastIndex + 1;
-        Integer[] boxedInts = new Integer[size];
-        for (int i = 0; i < size; ++i) {
-            boxedInts[i] = i;
-        }
+        final int size = lastIndex + 1;
 
         final boolean ascending =
                 dimension.getSortDirection() == SortDimension.SORT_DIRECTION_ASCENDING;
 
-        Arrays.sort(boxedInts, new Comparator<Integer>() {
-            @Override
-            public int compare(Integer index1, Integer index2) {
-                int i1 = index1.intValue();
-                int i2 = index2.intValue();
-                boolean isDir1 = isDirs[i1];
-                boolean isDir2 = isDirs[i2];
-                int result = 0;
+        final int[] position = new int[size];
+        for (int i = 0; i < size; ++i) {
+            position[i] = i;
+        }
 
-                // Directories always go in front of non-directories...
-                if (isDir1 != isDir2) {
-                    result = isDir1 ? -1 : +1;
+        if (size > 1) {
+            final int[] scratch = new int[size];
+            mergeSort(position, scratch, 0, size,
+                    (i1, i2) -> compareRows(
+                            i1, i2, isDirs, ids, sortKeys, longValues, ascending));
+        }
+        mPosition = position;
+    }
 
-                // ...otherwise sort by stringValues or longValues.
-                } else if (stringValues != null) {
-                    result = ascending
-                        ? Shared.compareToIgnoreCaseNullable(stringValues[i1], stringValues[i2])
-                        : Shared.compareToIgnoreCaseNullable(stringValues[i2], stringValues[i1]);
-                } else if (longValues != null) {
-                    result = ascending
-                        ? Long.compare(longValues[i1], longValues[i2])
-                        : Long.compare(longValues[i2], longValues[i1]);
-                }
+    /**
+     * Compares two rows of the underlying cursor, preserving the historical semantics: directories
+     * always sort before non-directories, and otherwise items are sorted by the precomputed keys
+     * (or long values), with the document ID breaking ties for a deterministic, stable order.
+     */
+    private static int compareRows(int i1, int i2, boolean[] isDirs, String[] ids,
+            CollationKey[] sortKeys, long[] longValues, boolean ascending) {
+        final boolean isDir1 = isDirs[i1];
+        final boolean isDir2 = isDirs[i2];
+        final int result;
+        if (isDir1 != isDir2) {
+            // Directories always go in front of non-directories...
+            result = isDir1 ? -1 : +1;
+        } else if (sortKeys != null) {
+            final CollationKey key1 = sortKeys[i1];
+            final CollationKey key2 = sortKeys[i2];
+            result = ascending ? key1.compareTo(key2) : key2.compareTo(key1);
+        } else {
+            // ...otherwise sort by the long values.
+            result = ascending
+                    ? Long.compare(longValues[i1], longValues[i2])
+                    : Long.compare(longValues[i2], longValues[i1]);
+        }
 
-                // Use document ID as a tie breaker to achieve a stable sort.
-                if (result == 0) {
-                    result = ids[i1].compareTo(ids[i2]);
-                }
+        if (result != 0) {
+            return result;
+        }
 
-                return result;
-            }
-        });
+        // Use document ID as a tie breaker to achieve a stable sort.
+        final String id1 = ids[i1];
+        final String id2 = ids[i2];
+        if (id1 == null) {
+            return id2 == null ? 0 : -1;
+        } else if (id2 == null) {
+            return 1;
+        }
+        return id1.compareTo(id2);
+    }
 
-        mPosition = new int[size];
-        for (int i = 0; i < size; i++) {
-            mPosition[i] = boxedInts[i].intValue();
+    private interface RowComparator {
+        int compare(int row1, int row2);
+    }
+
+    /**
+     * Stable in-place merge sort over an index array. Unlike {@code Arrays.sort} on boxed
+     * {@link Integer}s this keeps everything on primitives, avoiding N boxed objects and their
+     * repeated auto-unboxing in the comparator.
+     */
+    private static void mergeSort(int[] index, int[] scratch, int lo, int hi, RowComparator cmp) {
+        if (hi - lo < 2) {
+            return;
+        }
+        final int mid = (lo + hi) >>> 1;
+        mergeSort(index, scratch, lo, mid, cmp);
+        mergeSort(index, scratch, mid, hi, cmp);
+
+        // If both halves are already ordered there is nothing to merge.
+        if (cmp.compare(index[mid - 1], index[mid]) <= 0) {
+            return;
+        }
+
+        System.arraycopy(index, lo, scratch, lo, hi - lo);
+        int i = lo;
+        int j = mid;
+        int k = lo;
+        while (i < mid && j < hi) {
+            // Take from the left run on ties so the sort stays stable.
+            index[k++] = (cmp.compare(scratch[i], scratch[j]) <= 0) ? scratch[i++] : scratch[j++];
+        }
+        if (i < mid) {
+            System.arraycopy(scratch, i, index, k, mid - i);
         }
     }
 
