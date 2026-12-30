@@ -1432,16 +1432,15 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 mState.stack.changeRoot(mActivity.getCurrentRoot());
             }
 
-            if (isSearchV2Enabled()) {
-                return onCreateLoaderV2(id, args);
-            }
+            // if (isSearchV2Enabled()) {
+            //     return onCreateLoaderV2(id, args);
+            // }
             return onCreateLoaderV1(id, args);
         }
 
         private Loader<DirectoryResult> onCreateLoaderV1(int id, Bundle args) {
             Context context = mActivity;
             UserId initialUser = mState.stack.getRoot().userId;
-
             if (isMovingContentIntoPrivateSpaceEnabled()) {
                 List<UserId> allowedUsers = UserId.nonExcludedUsers(mState,
                         mInjector.userManagerProvider.getUserIds(mActivity));
@@ -1496,7 +1495,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 // There maybe no root docInfo
                 DocumentInfo rootDoc = mState.stack.peek();
 
-                Log.d(TAG, "Creating new directory loader for rootDoc: " + DocumentInfo.debugString(rootDoc));
+                Log.d(TAG, "onCreateLoaderV1 Creating new directory loader for rootDoc: " + DocumentInfo.debugString(rootDoc));
 
                 String authority = rootDoc == null
                         ? mState.stack.getRoot().authority
@@ -1516,13 +1515,18 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                                 authority,
                                 documentId);
 
-                final Bundle queryArgs = mSearchMgr.isSearching()
+                Bundle queryArgs = mSearchMgr.isSearching()
                         ? mSearchMgr.buildQueryArgs()
                         : null;
 
                 if (mInjector.config.managedModeEnabled(mState.stack)) {
                     contentsUri = DocumentsContract.setManageMode(contentsUri);
                 }
+
+                if(queryArgs == null){
+                    queryArgs = new Bundle();
+                }
+                queryArgs.putString("documentId",documentId);
 
 //                if (DEBUG) {
                     Log.d(TAG, "Creating new directory loader for: " + DocumentInfo.debugString(mState.stack.peek()));
@@ -1565,7 +1569,6 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             DocumentStack stack = mState.stack;
 
             RootInfo root = stack.getRoot();
-
             UserId initialUser = root.userId;
 
             if (isMovingContentIntoPrivateSpaceEnabled()) {
@@ -1619,6 +1622,8 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                     acceptMimes = expanded;
                 }
             }
+            String documentId = mState.stack.getRoot().documentId;
+
             QueryOptions options =
                     new QueryOptions(
                             maxResults,
@@ -1627,7 +1632,9 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                             Duration.ofMillis(MAX_SEARCH_TIME_MS),
                             mState.shouldShowHiddenFiles(),
                             acceptMimes,
-                            mSearchMgr.buildQueryArgs());
+                            mSearchMgr.buildQueryArgs(documentId));
+
+
 
             if (stack.isRecents() || mSearchMgr.isSearching()) {
                 if (DEBUG) {

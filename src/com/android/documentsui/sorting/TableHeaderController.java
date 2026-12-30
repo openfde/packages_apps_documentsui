@@ -149,6 +149,12 @@ public final class TableHeaderController implements SortController.WidgetControl
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                if (!mResizing) {
+                    // This isn't a column-resize gesture (the touch started away from the resize
+                    // edge), so don't consume the event: let the framework deliver the tap as a
+                    // click (performClick) so the header cell can sort the list.
+                    return false;
+                }
                 mResizing = false;
                 mResizingCell = null;
                 return true;

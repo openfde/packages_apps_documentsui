@@ -68,15 +68,17 @@ final class ListDocumentHolder extends DocumentHolder {
     /** Wrapper for the title column which contains title, icon, etc. */
     private final @Nullable View mTitleContainer;
 
-    private final @Nullable TextView mDate; // Non-null for tablets/sw720dp, null for other devices.
-    private final @Nullable TextView mSize; // Non-null for tablets/sw720dp, null for other devices.
-    private final @Nullable TextView mType; // Non-null for tablets/sw720dp, null for other devices.
+    // Non-null for Material3 (all screen sizes) and the non-M3 wide layout (sw720dp),
+    // null for the non-M3 narrow layout.
+    private final @Nullable TextView mDate;
+    private final @Nullable TextView mSize;
+    private final @Nullable TextView mType;
 
     // Summary is only displayed for Material3.
     private final @Nullable TextView mSummary;
-    // Container for date + size + summary, null only for tablets/sw720dp
+    // Container for date + size + summary, null for Material3 and the non-M3 wide layout.
     private final @Nullable LinearLayout mDetails;
-    // TextView for date + size + summary, null only for tablets/sw720dp
+    // TextView for date + size + summary, null for Material3 and the non-M3 wide layout.
     private final @Nullable TextView mMetadataView;
     private final ImageView mIconMime;
     private final ImageView mIconThumb;
@@ -121,7 +123,8 @@ final class ListDocumentHolder extends DocumentHolder {
         mDate = (TextView) itemView.findViewById(getRes(R.id.date));
         mType = (TextView) itemView.findViewById(getRes(R.id.file_type));
         mMetadataView = (TextView) itemView.findViewById(getRes(R.id.metadata));
-        // Warning: mDetails view doesn't exists in layout-sw720dp-land layout
+        // Warning: mDetails view doesn't exist in the wide layouts (layout-sw720dp and
+        // item_doc_list_m3), where metadata is shown in the mDate/mSize/mType columns instead.
         mDetails = (LinearLayout) itemView.findViewById(getRes(R.id.line2));
         mPreviewIcon = itemView.findViewById(getRes(R.id.preview_icon));
 

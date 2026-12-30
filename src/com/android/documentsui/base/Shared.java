@@ -274,6 +274,23 @@ public final class Shared {
     }
 
     /**
+     * Returns the {@link RuleBasedCollator} used by {@link #compareToIgnoreCaseNullable}, which is
+     * the same collation (locale-aware, numeric-aware when Material3 is enabled) that directory
+     * sorting should honour.
+     *
+     * <p>Sorting large directories is dominated by the cost of repeated locale collation inside the
+     * sort comparator. Precomputing an {@code android.icu.text.CollationKey} for every row with the
+     * collator returned here and comparing those keys is much cheaper than calling
+     * {@link #compareToIgnoreCaseNullable} for each pairwise comparison, while producing the exact
+     * same ordering.
+     */
+    public static RuleBasedCollator getDirectorySortCollator() {
+        return isUseMaterial3FlagEnabled()
+                ? getCollatorState().mNumericCollator
+                : getCollatorState().mCollator;
+    }
+
+    /**
      * Compare two strings against each other using system default collator in a case-insensitive
      * mode. Clusters strings prefixed with {@link DIR_PREFIX} before other items.
      */

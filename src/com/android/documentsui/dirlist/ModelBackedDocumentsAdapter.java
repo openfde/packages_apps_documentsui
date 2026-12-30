@@ -221,7 +221,7 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
             assert (!selected);
         }
         holder.setEnabled(enabled);
-        holder.setSelected(mEnv.isSelected(modelId), false);
+        holder.setSelected(selected, false);
         if (!isUseMaterial3FlagEnabled()) {
             holder.setAction(mEnv.getDisplayState().action);
         }
@@ -258,10 +258,10 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
         }
         String[] modelIds = model.getModelIds();
         mModelIdsAsHashMap = null;
+        // Bulk array copy instead of a per-element loop; noticeably cheaper for directories with
+        // tens of thousands of documents, since this runs on the UI thread.
         mModelIds = new ArrayList<>(modelIds.length);
-        for (String id : modelIds) {
-            mModelIds.add(id);
-        }
+        Collections.addAll(mModelIds, modelIds);
 
         if (isSyncStateEnabled()) {
             for (String id : mPreviousSyncInProgressModelIds) {

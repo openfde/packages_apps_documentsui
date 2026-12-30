@@ -15,6 +15,12 @@
     limitations under the License.
 -->
 
+<!-- The file row (item_doc_list_m3) uses ratio-based layout for Name/Type/Size/Date columns but
+     excluding the preview icon, so the table_header here needs to do the same. In order to make
+     the header and row vertically aligned on every screen size, the header uses exactly the same
+     root padding and inner cell padding as the file row, hence all columns (Name, Type, Size,
+     Date) are sortable by clicking their header cell directly (see TableHeaderController).
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/table_header"
@@ -25,24 +31,95 @@
     android:gravity="center_vertical"
     android:paddingStart="@dimen/list_item_padding_start"
     android:paddingEnd="@dimen/list_item_padding_end"
-    android:layout_marginEnd="@dimen/list_item_icon_margin_end"
-    android:background="?attr/colorSurfaceBright"
     android:visibility="gone">
 
-    <!-- Column headers: Name only for compact/medium size screen -->
+    <!-- Column headers -->
     <com.android.documentsui.sorting.HeaderCell
         android:id="@android:id/title"
         android:background="@drawable/header_cell_background"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1"
+        android:layout_weight="0.4"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/list_header_inner_padding"
+        android:paddingHorizontal="@dimen/list_item_inner_padding"
         android:animateLayoutChanges="true">
 
         <include layout="@layout/shared_cell_content_m3" />
     </com.android.documentsui.sorting.HeaderCell>
+
+    <com.android.documentsui.sorting.HeaderCell
+        android:id="@android:id/summary"
+        android:background="@drawable/header_cell_background"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0"
+        android:layout_marginEnd="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/list_item_inner_padding"
+        android:animateLayoutChanges="true">
+
+        <include layout="@layout/shared_cell_content_m3" />
+    </com.android.documentsui.sorting.HeaderCell>
+
+    <com.android.documentsui.sorting.HeaderCell
+        android:id="@+id/file_type"
+        android:background="@drawable/header_cell_background"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.2"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/list_item_inner_padding"
+        android:animateLayoutChanges="true">
+
+        <include layout="@layout/shared_cell_content_m3" />
+    </com.android.documentsui.sorting.HeaderCell>
+
+    <com.android.documentsui.sorting.HeaderCell
+        android:id="@+id/size"
+        android:background="@drawable/header_cell_background"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.2"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/list_item_inner_padding"
+        android:animateLayoutChanges="true">
+
+        <include layout="@layout/shared_cell_content_m3" />
+    </com.android.documentsui.sorting.HeaderCell>
+
+    <com.android.documentsui.sorting.HeaderCell
+        android:id="@+id/date"
+        android:background="@drawable/header_cell_background"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.2"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/list_item_inner_padding"
+        android:animateLayoutChanges="true">
+
+        <include layout="@layout/shared_cell_content_m3" />
+    </com.android.documentsui.sorting.HeaderCell>
+
+    <!-- Placeholder for preview icon in picker mode, have the same size as @id/preview_icon in
+         item_doc_list_m3.xml, aim to align the file row columns with the table header columns.
+     -->
+    <View
+        android:id="@+id/preview_icon_placeholder"
+        android:layout_width="@dimen/list_item_preview_icon_size"
+        android:layout_height="@dimen/list_item_preview_icon_size" />
 </LinearLayout>

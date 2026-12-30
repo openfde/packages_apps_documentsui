@@ -83,7 +83,7 @@ class BreadcrumbController(
             model?.setPath(arrayOf())
             setSearchBreadcrumbClickConsumer(null)
         }
-        setViewVisibility(searchBreadcrumb, visible)
+        // setViewVisibility(searchBreadcrumb, visible)
         // Hide the other breadcrumb to make sure only one breadcrumb shows.
         if (visible) {
             setNavBreadcrumbVisible(false)
